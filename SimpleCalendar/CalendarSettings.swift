@@ -7,6 +7,8 @@ final class CalendarSettings: ObservableObject {
     private enum Key {
         static let theme = "themeColor"
         static let customTheme = "customTheme"
+        static let themeScripts = "themeScripts"
+        static let themeFolder = "themeFolder"
         static let popoverLayout = "popoverLayout"
         static let firstWeekday = "firstWeekday"
         static let clockFields = "clockFields"
@@ -30,6 +32,10 @@ final class CalendarSettings: ObservableObject {
         didSet { defaults.set(theme.rawValue, forKey: Key.theme) }
     }
     @Published private(set) var customTheme: CalendarCustomTheme?
+    @Published private(set) var themeScripts: [CalendarThemeScript]
+    @Published var themeFolder: URL? {
+        didSet { defaults.set(themeFolder?.path, forKey: Key.themeFolder) }
+    }
     @Published var popoverLayout: CalendarPopoverLayout {
         didSet { defaults.set(try? JSONEncoder().encode(popoverLayout), forKey: Key.popoverLayout) }
     }
@@ -68,6 +74,9 @@ final class CalendarSettings: ObservableObject {
         customTheme = defaults.data(forKey: Key.customTheme)
             .flatMap { try? JSONDecoder().decode(CalendarCustomTheme.self, from: $0) }
             .map { CalendarCustomTheme(source: $0.source, rules: $0.rules.withStableSchedulePainters) }
+        themeScripts = defaults.data(forKey: Key.themeScripts)
+            .flatMap { try? JSONDecoder().decode([CalendarThemeScript].self, from: $0) } ?? []
+        themeFolder = defaults.string(forKey: Key.themeFolder).map { URL(fileURLWithPath: $0, isDirectory: true) }
         popoverLayout = defaults.data(forKey: Key.popoverLayout)
             .flatMap { try? JSONDecoder().decode(CalendarPopoverLayout.self, from: $0) }?.clamped ?? CalendarPopoverLayout()
         let storedWeekday = defaults.integer(forKey: Key.firstWeekday)
@@ -92,14 +101,36 @@ final class CalendarSettings: ObservableObject {
     var defaultHolidays: HolidayCalendar { HolidayCalendar.bundled.replacingYears(with: cachedHolidays) }
     var isRefreshingDefaultHolidays: Bool { !refreshingDefaultYears.isEmpty }
 
-    func applyCustomTheme(_ theme: CalendarCustomTheme) throws {
-        defaults.set(try JSONEncoder().encode(theme), forKey: Key.customTheme)
+    func applyCustomTheme(_ theme: CalendarCustomTheme, saving script: CalendarThemeScript? = nil) throws {
+        let data = try JSONEncoder().encode(theme)
+        if let script { try saveThemeScript(script) }
+        defaults.set(data, forKey: Key.customTheme)
         customTheme = theme
     }
 
     func resetCustomTheme() {
         defaults.removeObject(forKey: Key.customTheme)
         customTheme = nil
+    }
+
+    func saveThemeScript(_ script: CalendarThemeScript) throws {
+        var scripts = themeScripts
+        if let index = scripts.firstIndex(where: { $0.id == script.id }) {
+            scripts[index] = script
+        } else {
+            scripts.append(script)
+        }
+        try storeThemeScripts(scripts)
+    }
+
+    func removeThemeScript(_ script: CalendarThemeScript) throws {
+        guard script.source != customTheme?.source else { return }
+        try storeThemeScripts(themeScripts.filter { $0.id != script.id })
+    }
+
+    private func storeThemeScripts(_ scripts: [CalendarThemeScript]) throws {
+        defaults.set(try JSONEncoder().encode(scripts), forKey: Key.themeScripts)
+        themeScripts = scripts
     }
 
     var launchesAtLogin: Bool { loginItemStatus == .enabled || loginItemStatus == .requiresApproval }

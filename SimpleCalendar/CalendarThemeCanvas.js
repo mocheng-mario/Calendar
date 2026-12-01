@@ -8,6 +8,8 @@
     const maximumScheduleRules = 100;
     const frameInterval = 1000 / 30;
     const previewDuration = 1000;
+    // Painters can return this token after drawing their last frame.
+    const finished = Symbol("calendarThemeFinished");
 
     let painters = new Map();
     let pendingPainters = null;
@@ -87,14 +89,15 @@
         return { [key]: text };
     }
 
-    function invoke(paint, ctx, width, height, time, appearance) {
-        const result = paint({ ctx, width, height, time, appearance });
+    function invoke(paint, ctx, width, height, time, appearance, reduceMotion) {
+        const result = paint({ ctx, width, height, time, appearance, reduceMotion, finished });
         if (result && typeof result.then === "function") {
             throw new Error("背景绘图函数需要同步完成。");
         }
+        return result === finished;
     }
 
-    function load(source, validate, festivalIDs, solarTermIDs) {
+    function load(source, validate, festivalIDs, solarTermIDs, monthWidth, monthHeight) {
         if (!source.trim()) throw new Error("请输入主题脚本。");
         const theme = new Function('"use strict";\n' + source + '\n;return typeof theme === "function" ? theme : null;')();
         if (!theme) throw new Error("请定义 function theme({ appearance })。");
@@ -142,16 +145,21 @@
 
         if (validate) {
             const sample = document.createElement("canvas");
-            for (const [key, paint] of callbacks) {
-                const appearance = key.startsWith("light.") ? "light" : "dark";
-                try {
-                    for (const time of [0, 0.5]) {
-                        sample.width = 96;
-                        sample.height = 66;
-                        invoke(paint, sample.getContext("2d"), 96, 66, time, appearance);
+            const sizes = [{ width: 96, height: 66, label: "日期格", times: [0, 0.5], month: false }];
+            if (monthWidth > 0 && monthHeight > 0) {
+                sizes.push({ width: monthWidth, height: monthHeight, label: "整月", times: [0, 0.5, 2], month: true });
+            }
+            for (const { width, height, label, times, month } of sizes) {
+                for (const [key, paint] of callbacks) {
+                    const appearance = key.startsWith("light.") ? "light" : "dark";
+                    if (month && key.startsWith(appearance + ".schedule.")) continue;
+                    try {
+                        for (const time of times) {
+                            invoke(paint, resetBuffer(sample, width, height, 1), width, height, time, appearance, false);
+                        }
+                    } catch (error) {
+                        throw new Error(key + " " + label + "绘制失败：" + error);
                     }
-                } catch (error) {
-                    throw new Error(key + " 绘制失败：" + error);
                 }
             }
         }
@@ -160,12 +168,19 @@
     }
 
     function show(nextScene, id) {
+        // Preserve playback across geometry changes for the same drawing objects.
+        const keepTime = pendingPainters === null && scene &&
+            scene.isDark === nextScene.isDark && scene.reduceMotion === nextScene.reduceMotion &&
+            scene.tiles.length === nextScene.tiles.length &&
+            scene.tiles.every((tile, index) => {
+                const nextTile = nextScene.tiles[index];
+                return tile.id === nextTile.id && tile.painter === nextTile.painter;
+            });
         // Swift checks the new rule list before allowing it to replace the active painters.
         if (pendingPainters !== null) {
             painters = pendingPainters;
             pendingPainters = null;
         }
-        const keepTime = scene && scene.isDark === nextScene.isDark && scene.reduceMotion === nextScene.reduceMotion;
         scene = nextScene;
         sceneID = id;
         rendering = false;
@@ -175,25 +190,27 @@
         const appearance = scene.isDark ? "dark" : "light";
         document.documentElement.style.backgroundColor = surfaces[appearance];
         document.body.style.backgroundColor = surfaces[appearance];
-        tiles = scene.tiles.map(tile => ({ ...tile, buffer: document.createElement("canvas"), failed: false }));
+        tiles = scene.tiles.map(tile => ({
+            ...tile, buffer: document.createElement("canvas"), failed: false, finished: false, scale: null
+        }));
         stop();
         if (!keepTime) start = null;
         lastFrame = -Infinity;
         draw(performance.now());
     }
 
-    function resetBuffer(tile, scale) {
-        const width = Math.max(1, Math.ceil(tile.width * scale));
-        const height = Math.max(1, Math.ceil(tile.height * scale));
-        if (tile.buffer.width !== width || tile.buffer.height !== height) {
-            tile.buffer.width = width;
-            tile.buffer.height = height;
-        } else if (typeof tile.buffer.getContext("2d").reset === "function") {
-            tile.buffer.getContext("2d").reset();
+    function resetBuffer(buffer, width, height, scale) {
+        const pixelWidth = Math.max(1, Math.ceil(width * scale));
+        const pixelHeight = Math.max(1, Math.ceil(height * scale));
+        const ctx = buffer.getContext("2d");
+        if (buffer.width !== pixelWidth || buffer.height !== pixelHeight) {
+            buffer.width = pixelWidth;
+            buffer.height = pixelHeight;
+        } else if (typeof ctx.reset === "function") {
+            ctx.reset();
         } else {
-            tile.buffer.width = width;
+            buffer.width = pixelWidth;
         }
-        const ctx = tile.buffer.getContext("2d");
         ctx.setTransform(scale, 0, 0, scale, 0, 0);
         return ctx;
     }
@@ -203,8 +220,11 @@
         try {
             const paint = painters.get(tile.painter);
             if (!paint) throw new Error("找不到背景绘图函数。");
-            const ctx = resetBuffer(tile, scale);
-            invoke(paint, ctx, tile.width, tile.height, time, appearance);
+            if (!tile.finished || tile.scale !== scale) {
+                const ctx = resetBuffer(tile.buffer, tile.width, tile.height, scale);
+                tile.finished = invoke(paint, ctx, tile.width, tile.height, time, appearance, scene.reduceMotion);
+                tile.scale = scale;
+            }
             // Each callback draws in its own buffer so transforms and clipping stay local.
             context.save();
             try {
@@ -249,35 +269,40 @@
             return;
         }
         if (start === null) start = now;
-        if (now - lastFrame >= frameInterval - 1) {
-            if (now >= nextHeartbeat) {
-                emit("frame");
-                rendering = true;
-                nextHeartbeat = now + 1000;
-            }
-            const scale = Math.min(window.devicePixelRatio || 1, 2);
-            const width = Math.max(1, Math.ceil(canvas.clientWidth * scale));
-            const height = Math.max(1, Math.ceil(canvas.clientHeight * scale));
-            if (canvas.width !== width || canvas.height !== height) {
-                canvas.width = width;
-                canvas.height = height;
-            }
-            context.setTransform(scale, 0, 0, scale, 0, 0);
-            context.clearRect(0, 0, width / scale, height / scale);
-            const time = scene.reduceMotion ? 0 : (now - start) / 1000;
-            const appearance = scene.isDark ? "dark" : "light";
-            for (const tile of tiles) renderTile(tile, scale, time, appearance);
-            if (scene.previewTileID != null && !previewPassed) {
-                if (previewStarted === null) previewStarted = now;
-                if ((scene.reduceMotion || now - previewStarted >= previewDuration) &&
-                    tiles.length > 0 && tiles.every(tile => !tile.failed && tile.width > 0 && tile.height > 0)) {
-                    previewPassed = true;
-                    emit("previewPassed");
-                }
-            }
-            lastFrame = now;
+        if (now - lastFrame < frameInterval - 1) {
+            frame = requestAnimationFrame(draw);
+            return;
         }
-        if (!scene.reduceMotion && tiles.some(tile => !tile.failed)) {
+        if (now >= nextHeartbeat) {
+            emit("frame");
+            rendering = true;
+            nextHeartbeat = now + 1000;
+        }
+        const scale = Math.min(window.devicePixelRatio || 1, 2);
+        const width = Math.max(1, Math.ceil(canvas.clientWidth * scale));
+        const height = Math.max(1, Math.ceil(canvas.clientHeight * scale));
+        if (canvas.width !== width || canvas.height !== height) {
+            canvas.width = width;
+            canvas.height = height;
+        }
+        context.setTransform(scale, 0, 0, scale, 0, 0);
+        context.clearRect(0, 0, width / scale, height / scale);
+        const time = scene.reduceMotion ? 0 : (now - start) / 1000;
+        const appearance = scene.isDark ? "dark" : "light";
+        for (const tile of tiles) renderTile(tile, scale, time, appearance);
+
+        const animating = !scene.reduceMotion &&
+            tiles.some(tile => !tile.failed && !tile.finished && tile.scale !== null);
+        if (scene.previewTileID != null && !previewPassed) {
+            if (previewStarted === null) previewStarted = now;
+            if ((!animating || now - previewStarted >= previewDuration) &&
+                tiles.length > 0 && tiles.every(tile => !tile.failed && tile.scale !== null)) {
+                previewPassed = true;
+                emit("previewPassed");
+            }
+        }
+        lastFrame = now;
+        if (animating) {
             frame = requestAnimationFrame(draw);
         } else {
             idle();

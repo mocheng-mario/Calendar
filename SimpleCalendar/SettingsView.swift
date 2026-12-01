@@ -3,7 +3,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 enum SettingsSection: Hashable {
-    case general, appearance, calendar, schedule
+    case general, appearance, themes, calendar, schedule
 }
 
 struct SettingsView: View {
@@ -17,7 +17,6 @@ struct SettingsView: View {
     @State private var remoteAddress = ""
     @State private var showingHolidayImport = false
     @State private var showingHolidayTemplate = false
-    @State private var showingCustomTheme = false
     @State private var holidayError: String?
     @State private var holidayUpdateMessage: String?
 
@@ -35,8 +34,11 @@ struct SettingsView: View {
                 .tabItem { Label("通用", systemImage: "gearshape") }
                 .tag(SettingsSection.general)
             appearance
-                .tabItem { Label("外观", systemImage: "paintpalette") }
+                .tabItem { Label("外观", systemImage: "macwindow") }
                 .tag(SettingsSection.appearance)
+            CalendarThemeEditor(settings: settings, model: model)
+                .tabItem { Label("主题", systemImage: "paintpalette") }
+                .tag(SettingsSection.themes)
             calendar
                 .tabItem { Label("日历", systemImage: "calendar") }
                 .tag(SettingsSection.calendar)
@@ -44,13 +46,10 @@ struct SettingsView: View {
                 .tabItem { Label("日程", systemImage: "clock") }
                 .tag(SettingsSection.schedule)
         }
-        .frame(width: 618, height: 377)
+        .frame(width: 736, height: 468)
         .padding(12)
         .environment(\.calendar, CalendarDates.localGregorian)
         .environment(\.locale, Locale(identifier: "zh_CN"))
-        .sheet(isPresented: $showingCustomTheme) {
-            CalendarThemeEditor(settings: settings, model: model)
-        }
         .fileImporter(isPresented: $showingHolidayImport, allowedContentTypes: [.json], allowsMultipleSelection: true) { result in
             do {
                 try settings.importHolidays(from: result.get())
@@ -100,32 +99,6 @@ struct SettingsView: View {
     private var appearance: some View {
         HStack(alignment: .top, spacing: 16) {
             VStack(alignment: .leading, spacing: 13) {
-                Text("主题色").font(.headline)
-                HStack(spacing: 10) {
-                    ForEach(CalendarTheme.allCases) { theme in
-                        Button {
-                            settings.theme = theme
-                        } label: {
-                            Circle()
-                                .fill(theme.fill)
-                                .frame(width: 23, height: 23)
-                                .overlay {
-                                    if settings.theme == theme {
-                                        Image(systemName: "checkmark")
-                                            .font(.system(size: 10, weight: .bold))
-                                            .foregroundStyle(Color(hex: 0x20242A))
-                                    }
-                                }
-                        }
-                        .buttonStyle(.plain)
-                        .help(theme.label)
-                        .accessibilityLabel(Text(theme.label))
-                        .accessibilityAddTraits(settings.theme == theme ? .isSelected : [])
-                    }
-                }
-                Button(settings.customTheme == nil ? "自定义主题…" : "自定义主题…（已应用）") {
-                    showingCustomTheme = true
-                }
                 Text("菜单栏预览").font(.headline)
                 clockPreview
                 if settings.clockFields.contains(where: { $0.field == .custom && $0.isEnabled }) {

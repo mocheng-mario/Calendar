@@ -2,6 +2,18 @@ import AppKit
 import SwiftUI
 import WebKit
 
+struct CalendarThemeScript: Codable, Identifiable {
+    let id: UUID
+    let name: String
+    let source: String
+
+    init(id: UUID = UUID(), name: String, source: String) {
+        self.id = id
+        self.name = name
+        self.source = source
+    }
+}
+
 struct CalendarCustomTheme: Codable, Equatable {
     let source: String
     let rules: CalendarThemeAppearances
@@ -124,14 +136,15 @@ struct CalendarThemeRules: Codable, Equatable {
     static let festivalNames = Dictionary(uniqueKeysWithValues:
         Festival.allCases.map { ($0.rawValue, $0.name) } + civilFestivals.map { ($0.id, $0.name) }
     )
-    static let solarTermNames = [
-        "minorCold": "小寒", "majorCold": "大寒", "startOfSpring": "立春", "rainWater": "雨水",
-        "awakeningOfInsects": "惊蛰", "springEquinox": "春分", "qingming": "清明", "grainRain": "谷雨",
-        "startOfSummer": "立夏", "grainFull": "小满", "grainInEar": "芒种", "summerSolstice": "夏至",
-        "minorHeat": "小暑", "majorHeat": "大暑", "startOfAutumn": "立秋", "endOfHeat": "处暑",
-        "whiteDew": "白露", "autumnEquinox": "秋分", "coldDew": "寒露", "frostDescent": "霜降",
-        "startOfWinter": "立冬", "xiaoxue": "小雪", "majorSnow": "大雪", "winterSolstice": "冬至"
+    static let solarTermsInDateOrder: [(id: String, name: String)] = [
+        ("minorCold", "小寒"), ("majorCold", "大寒"), ("startOfSpring", "立春"), ("rainWater", "雨水"),
+        ("awakeningOfInsects", "惊蛰"), ("springEquinox", "春分"), ("qingming", "清明"), ("grainRain", "谷雨"),
+        ("startOfSummer", "立夏"), ("grainFull", "小满"), ("grainInEar", "芒种"), ("summerSolstice", "夏至"),
+        ("minorHeat", "小暑"), ("majorHeat", "大暑"), ("startOfAutumn", "立秋"), ("endOfHeat", "处暑"),
+        ("whiteDew", "白露"), ("autumnEquinox", "秋分"), ("coldDew", "寒露"), ("frostDescent", "霜降"),
+        ("startOfWinter", "立冬"), ("xiaoxue", "小雪"), ("majorSnow", "大雪"), ("winterSolstice", "冬至")
     ]
+    static let solarTermNames = Dictionary(uniqueKeysWithValues: solarTermsInDateOrder.map { ($0.id, $0.name) })
     private static let solarTermIDs = Dictionary(uniqueKeysWithValues: solarTermNames.map { ($0.value, $0.key) })
 
     private func civilFestival(on day: CalendarDay) -> (id: String, name: String, month: Int, day: Int)? {
@@ -224,12 +237,12 @@ struct CalendarThemeCanvas: NSViewRepresentable {
     }
 
     enum Request: Equatable {
-        case validate(String)
+        case validate(String, monthSize: CGSize?)
         case draw(CalendarCustomTheme, Scene)
 
         var source: String {
             switch self {
-            case .validate(let source): return source
+            case .validate(let source, _): return source
             case .draw(let theme, _): return theme.source
             }
         }
@@ -366,13 +379,22 @@ struct CalendarThemeCanvas: NSViewRepresentable {
                     return
                 }
             default:
+                let monthSize: CGSize?
                 let validating: Bool
-                if case .validate = request { validating = true } else { validating = false }
-                script = "return calendarThemeCanvas.load(source, validating, festivalIDs, solarTermIDs);"
+                if case .validate(_, let size) = request {
+                    validating = true
+                    monthSize = size
+                } else {
+                    validating = false
+                    monthSize = nil
+                }
+                script = "return calendarThemeCanvas.load(source, validating, festivalIDs, solarTermIDs, monthWidth, monthHeight);"
                 arguments = [
                     "source": request.source, "validating": validating,
                     "festivalIDs": CalendarThemeRules.festivalNames.keys.sorted(),
-                    "solarTermIDs": CalendarThemeRules.solarTermNames.keys.sorted()
+                    "solarTermIDs": CalendarThemeRules.solarTermNames.keys.sorted(),
+                    "monthWidth": Double(monthSize?.width ?? 0),
+                    "monthHeight": Double(monthSize?.height ?? 0)
                 ]
                 loading = true
             }
