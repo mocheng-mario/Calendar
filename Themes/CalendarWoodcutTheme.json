@@ -1,0 +1,197 @@
+{
+  "version": 2,
+  "name": "四时版画",
+  "typography": "woodcut",
+  "light": {
+    "festivals": {
+      "newYearsDay": {"cell": {"background": "#F7EDD8", "numberColor": "#67513A", "subtitleColor": "#67513A", "symbol": "sparkles"}, "badge": {"color": "#67513A", "icon": "sparkles"}},
+      "springFestival": {"cell": {"background": "#F8ECD8", "numberColor": "#733D30", "subtitleColor": "#733D30", "symbol": "sparkles"}, "badge": {"color": "#733D30", "icon": "sparkles"}},
+      "springFestivalEve": {
+        "cell": {
+          "background": "#F8ECD8",
+          "numberColor": "#733D30",
+          "subtitleColor": "#733D30",
+          "symbol": "flame.fill"
+        },
+        "badge": {
+          "color": "#733D30",
+          "icon": "flame.fill"
+        },
+        "scene": {
+          "palette": {
+            "dayNumber": "#46272A",
+            "daySubtitle": "#603843",
+            "weekendNumber": "#8E253D",
+            "monthTitle": "#782033",
+            "buttonForeground": "#FFF3DB",
+            "buttonBackground": "#8E3342",
+            "toolbarBackground": "#F6DBAE",
+            "accent": "#C05151"
+          },
+          "layers": [
+            {
+              "type": "gradient",
+              "colors": [
+                "#FFF4D9",
+                "#F8DAB4",
+                "#E9A787"
+              ]
+            },
+            {
+              "type": "windowFlower",
+              "colors": [
+                "#BA2740",
+                "#882A41",
+                "#F3B341"
+              ],
+              "startMs": 90,
+              "count": 8
+            }
+          ],
+          "durationMs": 1600,
+          "end": "hold",
+          "cues": [
+            {
+              "atMs": 360,
+              "target": "monthTitle",
+              "effect": "glow"
+            },
+            {
+              "atMs": 600,
+              "target": "buttons",
+              "effect": "glow"
+            }
+          ]
+        }
+      },
+      "lanternFestival": {"cell": {"background": "#F8ECD8", "numberColor": "#733D30", "subtitleColor": "#733D30", "symbol": "sparkles"}, "badge": {"color": "#733D30", "icon": "sparkles"}},
+      "qingming": {"cell": {"background": "#F4EFE0", "numberColor": "#3C5945", "subtitleColor": "#3C5945", "symbol": "cloud.rain"}, "badge": {"color": "#3C5945", "icon": "cloud.rain"}},
+      "laborDay": {"cell": {"background": "#F7EDD8", "numberColor": "#67513A", "subtitleColor": "#67513A", "symbol": "leaf.fill"}, "badge": {"color": "#67513A", "icon": "leaf.fill"}},
+      "dragonBoatFestival": {"cell": {"background": "#F2EDDE", "numberColor": "#354D63", "subtitleColor": "#354D63", "symbol": "leaf.fill"}, "badge": {"color": "#354D63", "icon": "leaf.fill"}},
+      "midAutumnFestival": {"cell": {"background": "#F2EDDE", "numberColor": "#354D63", "subtitleColor": "#354D63", "symbol": "moon.stars.fill"}, "badge": {"color": "#354D63", "icon": "moon.stars.fill"}},
+      "nationalDay": {"cell": {"background": "#F8ECD8", "numberColor": "#733D30", "subtitleColor": "#733D30", "symbol": "flag.fill"}, "badge": {"color": "#733D30", "icon": "flag.fill"}}
+    },
+    "solarTerms": {
+      "minorCold": {"cell": {"background": "#F1EEE4", "numberColor": "#4B5669", "subtitleColor": "#4B5669", "symbol": "snowflake"}, "badge": {"color": "#4B5669", "icon": "snowflake"}},
+      "majorCold": {"cell": {"background": "#F1EEE4", "numberColor": "#4B5669", "subtitleColor": "#4B5669", "symbol": "wind"}, "badge": {"color": "#4B5669", "icon": "wind"}},
+      "startOfSpring": {"cell": {"background": "#F4EFE0", "numberColor": "#3C5945", "subtitleColor": "#3C5945", "symbol": "leaf"}, "badge": {"color": "#3C5945", "icon": "leaf"}},
+      "rainWater": {"cell": {"background": "#F2EDDE", "numberColor": "#354D63", "subtitleColor": "#354D63", "symbol": "drop"}, "badge": {"color": "#354D63", "icon": "drop"}},
+      "awakeningOfInsects": {"cell": {"background": "#F2EDDE", "numberColor": "#354D63", "subtitleColor": "#354D63", "symbol": "bolt.fill"}, "badge": {"color": "#354D63", "icon": "bolt.fill"}},
+      "springEquinox": {"cell": {"background": "#F4EFE0", "numberColor": "#3C5945", "subtitleColor": "#3C5945", "symbol": "sun.max"}, "badge": {"color": "#3C5945", "icon": "sun.max"}},
+      "qingming": {"cell": {"background": "#F4EFE0", "numberColor": "#3C5945", "subtitleColor": "#3C5945", "symbol": "cloud.rain"}, "badge": {"color": "#3C5945", "icon": "cloud.rain"}},
+      "grainRain": {"cell": {"background": "#F4EFE0", "numberColor": "#3C5945", "subtitleColor": "#3C5945", "symbol": "cloud.rain"}, "badge": {"color": "#3C5945", "icon": "cloud.rain"}},
+      "startOfSummer": {"cell": {"background": "#F4EFE0", "numberColor": "#3C5945", "subtitleColor": "#3C5945", "symbol": "sun.max"}, "badge": {"color": "#3C5945", "icon": "sun.max"}},
+      "grainFull": {"cell": {"background": "#F7EDD8", "numberColor": "#67513A", "subtitleColor": "#67513A", "symbol": "leaf"}, "badge": {"color": "#67513A", "icon": "leaf"}},
+      "grainInEar": {"cell": {"background": "#F7EDD8", "numberColor": "#67513A", "subtitleColor": "#67513A", "symbol": "leaf.fill"}, "badge": {"color": "#67513A", "icon": "leaf.fill"}},
+      "summerSolstice": {"cell": {"background": "#F7EDD8", "numberColor": "#67513A", "subtitleColor": "#67513A", "symbol": "sun.max"}, "badge": {"color": "#67513A", "icon": "sun.max"}},
+      "minorHeat": {"cell": {"background": "#F2EDDE", "numberColor": "#354D63", "subtitleColor": "#354D63", "symbol": "sun.max"}, "badge": {"color": "#354D63", "icon": "sun.max"}},
+      "majorHeat": {"cell": {"background": "#F7EBDA", "numberColor": "#763D2B", "subtitleColor": "#763D2B", "symbol": "flame.fill"}, "badge": {"color": "#763D2B", "icon": "flame.fill"}},
+      "startOfAutumn": {"cell": {"background": "#F7EDD8", "numberColor": "#67513A", "subtitleColor": "#67513A", "symbol": "leaf"}, "badge": {"color": "#67513A", "icon": "leaf"}},
+      "endOfHeat": {"cell": {"background": "#F4EFE0", "numberColor": "#3C5945", "subtitleColor": "#3C5945", "symbol": "wind"}, "badge": {"color": "#3C5945", "icon": "wind"}},
+      "whiteDew": {"cell": {"background": "#F4EFE0", "numberColor": "#3C5945", "subtitleColor": "#3C5945", "symbol": "drop"}, "badge": {"color": "#3C5945", "icon": "drop"}},
+      "autumnEquinox": {"cell": {"background": "#F7EBDA", "numberColor": "#763D2B", "subtitleColor": "#763D2B", "symbol": "leaf.fill"}, "badge": {"color": "#763D2B", "icon": "leaf.fill"}},
+      "coldDew": {"cell": {"background": "#F2EDDE", "numberColor": "#354D63", "subtitleColor": "#354D63", "symbol": "drop"}, "badge": {"color": "#354D63", "icon": "drop"}},
+      "frostDescent": {"cell": {"background": "#F7EBDA", "numberColor": "#763D2B", "subtitleColor": "#763D2B", "symbol": "sparkles"}, "badge": {"color": "#763D2B", "icon": "sparkles"}},
+      "startOfWinter": {"cell": {"background": "#F2EDDE", "numberColor": "#354D63", "subtitleColor": "#354D63", "symbol": "wind"}, "badge": {"color": "#354D63", "icon": "wind"}},
+      "xiaoxue": {"cell": {"background": "#F1EEE4", "numberColor": "#4B5669", "subtitleColor": "#4B5669", "symbol": "snowflake"}, "badge": {"color": "#4B5669", "icon": "snowflake"}},
+      "majorSnow": {"cell": {"background": "#F1EEE4", "numberColor": "#4B5669", "subtitleColor": "#4B5669", "symbol": "snowflake"}, "badge": {"color": "#4B5669", "icon": "snowflake"}},
+      "winterSolstice": {"cell": {"background": "#F1EEE4", "numberColor": "#4B5669", "subtitleColor": "#4B5669", "symbol": "sun.max"}, "badge": {"color": "#4B5669", "icon": "sun.max"}}
+    }
+  },
+  "dark": {
+    "festivals": {
+      "newYearsDay": {"cell": {"background": "#2D2B34", "numberColor": "#E4C397", "subtitleColor": "#E4C397", "symbol": "sparkles"}, "badge": {"color": "#E4C397", "icon": "sparkles"}},
+      "springFestival": {"cell": {"background": "#232B37", "numberColor": "#E9BF9D", "subtitleColor": "#E9BF9D", "symbol": "sparkles"}, "badge": {"color": "#E9BF9D", "icon": "sparkles"}},
+      "springFestivalEve": {
+        "cell": {
+          "background": "#232B37",
+          "numberColor": "#E9BF9D",
+          "subtitleColor": "#E9BF9D",
+          "symbol": "flame.fill"
+        },
+        "badge": {
+          "color": "#E9BF9D",
+          "icon": "flame.fill"
+        },
+        "scene": {
+          "palette": {
+            "dayNumber": "#FFF1DF",
+            "daySubtitle": "#F2CFB2",
+            "weekendNumber": "#FFBD9D",
+            "monthTitle": "#FFE2AE",
+            "buttonForeground": "#FFF3DE",
+            "buttonBackground": "#753645",
+            "toolbarBackground": "#301E2B",
+            "accent": "#F1B16E"
+          },
+          "layers": [
+            {
+              "type": "gradient",
+              "colors": [
+                "#221B30",
+                "#4D233C",
+                "#6C3244"
+              ]
+            },
+            {
+              "type": "windowFlower",
+              "colors": [
+                "#BA405C",
+                "#F08B58",
+                "#FFD081"
+              ],
+              "startMs": 90,
+              "count": 8
+            }
+          ],
+          "durationMs": 1600,
+          "end": "hold",
+          "cues": [
+            {
+              "atMs": 360,
+              "target": "monthTitle",
+              "effect": "glow"
+            },
+            {
+              "atMs": 600,
+              "target": "buttons",
+              "effect": "glow"
+            }
+          ]
+        }
+      },
+      "lanternFestival": {"cell": {"background": "#232B37", "numberColor": "#E9BF9D", "subtitleColor": "#E9BF9D", "symbol": "sparkles"}, "badge": {"color": "#E9BF9D", "icon": "sparkles"}},
+      "qingming": {"cell": {"background": "#222E32", "numberColor": "#CFD5A6", "subtitleColor": "#CFD5A6", "symbol": "cloud.rain"}, "badge": {"color": "#CFD5A6", "icon": "cloud.rain"}},
+      "laborDay": {"cell": {"background": "#2D2B34", "numberColor": "#E4C397", "subtitleColor": "#E4C397", "symbol": "leaf.fill"}, "badge": {"color": "#E4C397", "icon": "leaf.fill"}},
+      "dragonBoatFestival": {"cell": {"background": "#222C3B", "numberColor": "#D5BA95", "subtitleColor": "#D5BA95", "symbol": "leaf.fill"}, "badge": {"color": "#D5BA95", "icon": "leaf.fill"}},
+      "midAutumnFestival": {"cell": {"background": "#222C3B", "numberColor": "#D5BA95", "subtitleColor": "#D5BA95", "symbol": "moon.stars.fill"}, "badge": {"color": "#D5BA95", "icon": "moon.stars.fill"}},
+      "nationalDay": {"cell": {"background": "#232B37", "numberColor": "#E9BF9D", "subtitleColor": "#E9BF9D", "symbol": "flag.fill"}, "badge": {"color": "#E9BF9D", "icon": "flag.fill"}}
+    },
+    "solarTerms": {
+      "minorCold": {"cell": {"background": "#232D3D", "numberColor": "#DFBE97", "subtitleColor": "#DFBE97", "symbol": "snowflake"}, "badge": {"color": "#DFBE97", "icon": "snowflake"}},
+      "majorCold": {"cell": {"background": "#232D3D", "numberColor": "#DFBE97", "subtitleColor": "#DFBE97", "symbol": "wind"}, "badge": {"color": "#DFBE97", "icon": "wind"}},
+      "startOfSpring": {"cell": {"background": "#222E32", "numberColor": "#CFD5A6", "subtitleColor": "#CFD5A6", "symbol": "leaf"}, "badge": {"color": "#CFD5A6", "icon": "leaf"}},
+      "rainWater": {"cell": {"background": "#222C3B", "numberColor": "#D5BA95", "subtitleColor": "#D5BA95", "symbol": "drop"}, "badge": {"color": "#D5BA95", "icon": "drop"}},
+      "awakeningOfInsects": {"cell": {"background": "#222C3B", "numberColor": "#D5BA95", "subtitleColor": "#D5BA95", "symbol": "bolt.fill"}, "badge": {"color": "#D5BA95", "icon": "bolt.fill"}},
+      "springEquinox": {"cell": {"background": "#222E32", "numberColor": "#CFD5A6", "subtitleColor": "#CFD5A6", "symbol": "sun.max"}, "badge": {"color": "#CFD5A6", "icon": "sun.max"}},
+      "qingming": {"cell": {"background": "#222E32", "numberColor": "#CFD5A6", "subtitleColor": "#CFD5A6", "symbol": "cloud.rain"}, "badge": {"color": "#CFD5A6", "icon": "cloud.rain"}},
+      "grainRain": {"cell": {"background": "#222E32", "numberColor": "#CFD5A6", "subtitleColor": "#CFD5A6", "symbol": "cloud.rain"}, "badge": {"color": "#CFD5A6", "icon": "cloud.rain"}},
+      "startOfSummer": {"cell": {"background": "#222E32", "numberColor": "#CFD5A6", "subtitleColor": "#CFD5A6", "symbol": "sun.max"}, "badge": {"color": "#CFD5A6", "icon": "sun.max"}},
+      "grainFull": {"cell": {"background": "#2D2B34", "numberColor": "#E4C397", "subtitleColor": "#E4C397", "symbol": "leaf"}, "badge": {"color": "#E4C397", "icon": "leaf"}},
+      "grainInEar": {"cell": {"background": "#2D2B34", "numberColor": "#E4C397", "subtitleColor": "#E4C397", "symbol": "leaf.fill"}, "badge": {"color": "#E4C397", "icon": "leaf.fill"}},
+      "summerSolstice": {"cell": {"background": "#2D2B34", "numberColor": "#E4C397", "subtitleColor": "#E4C397", "symbol": "sun.max"}, "badge": {"color": "#E4C397", "icon": "sun.max"}},
+      "minorHeat": {"cell": {"background": "#222C3B", "numberColor": "#D5BA95", "subtitleColor": "#D5BA95", "symbol": "sun.max"}, "badge": {"color": "#D5BA95", "icon": "sun.max"}},
+      "majorHeat": {"cell": {"background": "#2E2A36", "numberColor": "#EBC29D", "subtitleColor": "#EBC29D", "symbol": "flame.fill"}, "badge": {"color": "#EBC29D", "icon": "flame.fill"}},
+      "startOfAutumn": {"cell": {"background": "#2D2B34", "numberColor": "#E4C397", "subtitleColor": "#E4C397", "symbol": "leaf"}, "badge": {"color": "#E4C397", "icon": "leaf"}},
+      "endOfHeat": {"cell": {"background": "#222E32", "numberColor": "#CFD5A6", "subtitleColor": "#CFD5A6", "symbol": "wind"}, "badge": {"color": "#CFD5A6", "icon": "wind"}},
+      "whiteDew": {"cell": {"background": "#222E32", "numberColor": "#CFD5A6", "subtitleColor": "#CFD5A6", "symbol": "drop"}, "badge": {"color": "#CFD5A6", "icon": "drop"}},
+      "autumnEquinox": {"cell": {"background": "#2E2A36", "numberColor": "#EBC29D", "subtitleColor": "#EBC29D", "symbol": "leaf.fill"}, "badge": {"color": "#EBC29D", "icon": "leaf.fill"}},
+      "coldDew": {"cell": {"background": "#222C3B", "numberColor": "#D5BA95", "subtitleColor": "#D5BA95", "symbol": "drop"}, "badge": {"color": "#D5BA95", "icon": "drop"}},
+      "frostDescent": {"cell": {"background": "#2E2A36", "numberColor": "#EBC29D", "subtitleColor": "#EBC29D", "symbol": "sparkles"}, "badge": {"color": "#EBC29D", "icon": "sparkles"}},
+      "startOfWinter": {"cell": {"background": "#222C3B", "numberColor": "#D5BA95", "subtitleColor": "#D5BA95", "symbol": "wind"}, "badge": {"color": "#D5BA95", "icon": "wind"}},
+      "xiaoxue": {"cell": {"background": "#232D3D", "numberColor": "#DFBE97", "subtitleColor": "#DFBE97", "symbol": "snowflake"}, "badge": {"color": "#DFBE97", "icon": "snowflake"}},
+      "majorSnow": {"cell": {"background": "#232D3D", "numberColor": "#DFBE97", "subtitleColor": "#DFBE97", "symbol": "snowflake"}, "badge": {"color": "#DFBE97", "icon": "snowflake"}},
+      "winterSolstice": {"cell": {"background": "#232D3D", "numberColor": "#DFBE97", "subtitleColor": "#DFBE97", "symbol": "sun.max"}, "badge": {"color": "#DFBE97", "icon": "sun.max"}}
+    }
+  }
+}

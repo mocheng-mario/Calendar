@@ -10,13 +10,9 @@ struct CalendarPopoverView: View {
         let pointer: CGPoint
         let layout: CalendarPopoverLayout
     }
-    private struct MonthEffect: Hashable {
-        let date: Date
-        let painter: String
-    }
-
     @ObservedObject var model: CalendarModel
     @ObservedObject var settings: CalendarSettings
+    @ObservedObject var playback: CalendarScenePlayback
     let availableSize: CGSize?
     let openSettings: () -> Void
     let openSchedule: (Date) -> Void
@@ -27,8 +23,6 @@ struct CalendarPopoverView: View {
     @State private var resizePreview: CalendarPopoverLayout?
     @State private var isYearPickerOpen = false
     @State private var monthEffectDate: Date?
-    @State private var unavailableCanvasSource: String?
-    @State private var failedThemeTiles: Set<CalendarThemeTile.Key> = []
 
     private static let gridSpacing: CGFloat = 3
     private static let monthHeaderHeight: CGFloat = 40
@@ -37,14 +31,21 @@ struct CalendarPopoverView: View {
     private var weekdays: [String] {
         (0..<7).map { CalendarDay.weekdayNames[(settings.firstWeekday - 1 + $0) % 7] }
     }
-    private var palette: CalendarPalette { CalendarPalette(isDark: colorScheme == .dark, theme: settings.theme) }
+    private var palette: CalendarPalette {
+        CalendarPalette(isDark: colorScheme == .dark, theme: settings.theme,
+                        typography: settings.customTheme?.typography ?? .system)
+    }
     private var themeRules: CalendarThemeRules? { settings.customTheme?.rules(isDark: palette.isDark) }
+    private var scenePalette: CalendarThemeScene.Palette? { playback.presentation?.scene.palette }
+    private var titleGlow: Bool { playback.presentation?.hasCue(.monthTitle, effect: .glow) == true }
+    private var buttonGlow: Bool { playback.presentation?.hasCue(.buttons, effect: .glow) == true }
 
-    init(model: CalendarModel, settings: CalendarSettings, availableSize: CGSize?,
+    init(model: CalendarModel, settings: CalendarSettings, playback: CalendarScenePlayback, availableSize: CGSize?,
          openSettings: @escaping () -> Void, openSchedule: @escaping (Date) -> Void,
          resize: @escaping (CGSize) -> Void) {
         self.model = model
         self.settings = settings
+        self.playback = playback
         self.availableSize = availableSize
         self.openSettings = openSettings
         self.openSchedule = openSchedule
@@ -98,16 +99,21 @@ struct CalendarPopoverView: View {
             }
         }
         .onAppear { loadYears(years) }
-        .onDisappear { monthEffectDate = nil }
+        .onDisappear { releaseScene(.closed) }
         .onChange(of: years) { loadYears($0) }
         .onChange(of: model.selectedDate) { date in
-            if monthEffectDate != date { monthEffectDate = nil }
+            if monthEffectDate != date { releaseScene(.dateChanged) }
         }
-        .onChange(of: settings.customTheme) { _ in
-            monthEffectDate = nil
-            unavailableCanvasSource = nil
-            failedThemeTiles.removeAll()
+        .onChange(of: settings.customTheme) { _ in releaseScene(.themeChanged) }
+        .onChange(of: colorScheme) { _ in releaseScene(.appearanceChanged) }
+        .onChange(of: reduceMotion) { reduced in
+            if let scene = playback.presentation?.scene { playback.play(scene, reduceMotion: reduced) }
         }
+    }
+
+    private func releaseScene(_ reason: CalendarScenePlayback.Exit) {
+        monthEffectDate = nil
+        playback.release(reason)
     }
 
     private func cornerHandle(_ side: CalendarPopoverLayout.Side, detailsSide: CalendarPopoverLayout.Side) -> some View {
@@ -210,27 +216,18 @@ struct CalendarPopoverView: View {
     private func calendarGrid(_ days: [CalendarDay], holidays: HolidayCalendar,
                               scheduleDays: [Date: [CalendarSchedule]]) -> some View {
         let panelShape = RoundedRectangle(cornerRadius: 11)
-        let customTheme = settings.customTheme
-        let panelEffect = selectedMonthEffect(days: days, holidays: holidays)
-        let backgrounds: [Date: CalendarThemeRules.Background] = customTheme.map { theme in
-            // The panel effect replaces the individual date backgrounds until the selection changes.
-            guard panelEffect == nil else { return [:] }
-            let matched = themeBackgrounds(theme.rules(isDark: palette.isDark), days: days,
-                                           holidays: holidays, scheduleDays: scheduleDays)
-            return theme.source == unavailableCanvasSource ? matched.filter { $0.value.painter == nil } : matched
-        } ?? [:]
         return VStack(alignment: .leading, spacing: 0) {
             monthHeader
                 .padding(.horizontal, Self.monthHeaderInset)
                 .frame(height: Self.monthHeaderHeight)
-                .background(palette.toolbar)
+                .background(Color(themeHex: scenePalette?.toolbarBackground) ?? palette.toolbar)
 
             weekdayHeader
                 .padding(.horizontal, 8)
                 .frame(height: 20)
 
             Rectangle()
-                .fill(palette.divider)
+                .fill(Color(themeHex: scenePalette?.accent)?.opacity(0.32) ?? palette.divider)
                 .frame(height: 1)
                 .padding(.horizontal, 9)
 
@@ -238,25 +235,7 @@ struct CalendarPopoverView: View {
                 let rowHeight = max(1, (geometry.size.height - 5 * Self.gridSpacing) / 6)
                 LazyVGrid(columns: columns, spacing: Self.gridSpacing) {
                     ForEach(days) { day in
-                        dayCell(day, holidays: holidays, schedules: scheduleDays[day.date] ?? [],
-                                background: backgrounds[day.date], height: rowHeight)
-                    }
-                }
-                .background {
-                    if let customTheme {
-                        let tiles = themeTiles(days, backgrounds: backgrounds, size: geometry.size, rowHeight: rowHeight)
-                        if !tiles.isEmpty {
-                            CalendarThemeCanvas(
-                                request: .draw(customTheme, .init(
-                                    tiles: tiles, isDark: palette.isDark, reduceMotion: reduceMotion
-                                )),
-                                onFailure: { _ in unavailableCanvasSource = customTheme.source },
-                                onDrawingError: { key, _ in _ = failedThemeTiles.insert(key) }
-                            )
-                            .id(customTheme.source)
-                            .allowsHitTesting(false)
-                            .accessibilityHidden(true)
-                        }
+                        dayCell(day, holidays: holidays, schedules: scheduleDays[day.date] ?? [], height: rowHeight)
                     }
                 }
             }
@@ -265,10 +244,8 @@ struct CalendarPopoverView: View {
             .padding(.bottom, 6)
         }
         .background {
-            if let customTheme, let panelEffect {
-                GeometryReader { geometry in
-                    monthEffectCanvas(panelEffect, theme: customTheme, size: geometry.size)
-                }
+            if let presentation = playback.presentation {
+                CalendarThemeSceneView(presentation: presentation)
             }
         }
         .background(palette.surface)
@@ -276,33 +253,8 @@ struct CalendarPopoverView: View {
         .overlay { panelShape.strokeBorder(palette.divider.opacity(0.65)).allowsHitTesting(false) }
     }
 
-    private func selectedMonthEffect(days: [CalendarDay], holidays: HolidayCalendar) -> MonthEffect? {
-        guard let date = monthEffectDate, date == model.selectedDate,
-              settings.customTheme?.source != unavailableCanvasSource,
-              let day = days.first(where: { $0.date == date }) else { return nil }
-        let solarTerm = holidays.solarTerms.name(on: date)
-        guard let painter = themeRules?.occasionPainter(for: day, solarTerm: solarTerm) else { return nil }
-        return MonthEffect(date: date, painter: painter)
-    }
-
-    private func monthEffectCanvas(_ effect: MonthEffect, theme: CalendarCustomTheme, size: CGSize) -> some View {
-        let tile = CalendarThemeTile(id: themeTileID(for: effect.date), painter: effect.painter,
-                                     frame: CGRect(origin: .zero, size: size))
-        let restoreBackground = {
-            if monthEffectDate == effect.date { monthEffectDate = nil }
-        }
-        return CalendarThemeCanvas(
-            request: .draw(theme, .init(tiles: [tile], isDark: palette.isDark, reduceMotion: reduceMotion)),
-            onFailure: { _ in restoreBackground() },
-            onDrawingError: { _, _ in restoreBackground() }
-        )
-        .id(effect)
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-    }
-
     private func dayCell(_ day: CalendarDay, holidays: HolidayCalendar, schedules: [CalendarSchedule],
-                         background: CalendarThemeRules.Background?, height: CGFloat) -> some View {
+                         height: CGFloat) -> some View {
         let date = day.date
         let solarTerm = holidays.solarTerms.name(on: date)
         let holiday = holidays[date]
@@ -315,17 +267,25 @@ struct CalendarPopoverView: View {
             ? Festival.springFestivalEve.name
             : statutoryName ?? festival?.name ?? solarTerm ?? extraName
         let festivalColor = occasionNames(name).compactMap { festivals[$0]?.subtitleColor }.first
-        let termColor = name == solarTerm ? rules?.solarTermStyle(named: solarTerm)?.subtitleColor : nil
         let dotColor = schedules.compactMap { rules?.scheduleRule(for: $0)?.dotColor }.first
+        let cellStyle = rules?.cellStyle(for: day, solarTerm: solarTerm, schedules: schedules)
         let cell = CalendarDayCell(
             day: day, isToday: date == model.today, isSelected: date == model.selectedDate,
             holiday: holiday, statutoryName: statutoryName, festival: festival, solarTerm: solarTerm,
-            hasSchedule: !schedules.isEmpty, customBackground: background, occasionName: name,
-            customSubtitleColor: Color(themeHex: festivalColor ?? termColor), scheduleDotColor: Color(themeHex: dotColor),
-            height: height, palette: palette,
+            hasSchedule: !schedules.isEmpty, customStyle: cellStyle, occasionName: name,
+            customSubtitleColor: Color(themeHex: festivalColor ?? cellStyle?.subtitleColor),
+            scheduleDotColor: Color(themeHex: dotColor), height: height, palette: palette,
+            scenePalette: scenePalette, pulse: date == model.selectedDate &&
+                playback.presentation?.hasCue(.selectedDate, effect: .pulse) == true,
             action: {
-                monthEffectDate = date
-                model.select(date)
+                if let scene = rules?.scene(for: day, solarTerm: solarTerm) {
+                    monthEffectDate = date
+                    model.select(date)
+                    playback.play(scene, reduceMotion: reduceMotion)
+                } else {
+                    releaseScene(.dateChanged)
+                    model.select(date)
+                }
             }
         )
 
@@ -338,39 +298,6 @@ struct CalendarPopoverView: View {
         }
     }
 
-    private func themeBackgrounds(_ rules: CalendarThemeRules, days: [CalendarDay], holidays: HolidayCalendar,
-                                  scheduleDays: [Date: [CalendarSchedule]]) -> [Date: CalendarThemeRules.Background] {
-        var backgrounds: [Date: CalendarThemeRules.Background] = [:]
-        for day in days where day.isCurrentMonth && day.date != model.today {
-            let solarTerm = holidays.solarTerms.name(on: day.date)
-            guard let background = rules.background(
-                for: day, festival: day.festival(solarTerm: solarTerm), solarTerm: solarTerm,
-                schedules: scheduleDays[day.date] ?? []
-            ) else { continue }
-            if let painter = background.painter,
-               failedThemeTiles.contains(.init(id: themeTileID(for: day.date), painter: painter)) { continue }
-            backgrounds[day.date] = background
-        }
-        return backgrounds
-    }
-
-    private func themeTiles(_ days: [CalendarDay], backgrounds: [Date: CalendarThemeRules.Background],
-                            size: CGSize, rowHeight: CGFloat) -> [CalendarThemeTile] {
-        let gap = Self.gridSpacing
-        let width = max(0, (size.width - 6 * gap) / 7)
-        return days.enumerated().compactMap { index, day in
-            guard let painter = backgrounds[day.date]?.painter else { return nil }
-            let frame = CGRect(x: CGFloat(index % 7) * (width + gap),
-                               y: CGFloat(index / 7) * (rowHeight + gap),
-                               width: width, height: rowHeight)
-            return CalendarThemeTile(id: themeTileID(for: day.date), painter: painter, frame: frame)
-        }
-    }
-
-    private func themeTileID(for date: Date) -> String {
-        String(date.timeIntervalSinceReferenceDate)
-    }
-
     private var monthHeader: some View {
         HStack(spacing: 5) {
             yearPicker
@@ -380,9 +307,11 @@ struct CalendarPopoverView: View {
             HStack(spacing: 8) {
                 monthArrow("chevron.left", label: "上个月", offset: -1)
                 Text(model.monthDayTitle)
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(.system(size: 15, weight: .semibold, design: palette.typography.numberDesign))
                     .monospacedDigit()
-                    .foregroundStyle(palette.primary)
+                    .foregroundStyle(Color(themeHex: scenePalette?.monthTitle) ?? palette.primary)
+                    .shadow(color: titleGlow ? (Color(themeHex: scenePalette?.accent) ?? .clear) : .clear, radius: 7)
+                    .animation(.easeOut(duration: 0.16), value: titleGlow)
                     .fixedSize()
                     .accessibilityAddTraits(.isHeader)
                 monthArrow("chevron.right", label: "下个月", offset: 1)
@@ -391,27 +320,26 @@ struct CalendarPopoverView: View {
             Spacer(minLength: 4)
 
             Button {
-                monthEffectDate = nil
+                releaseScene(.dateChanged)
                 model.goToToday()
             } label: {
                 Text("回今天")
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(palette.secondary)
+                    .font(palette.typography.captionFont(size: 12, weight: .medium))
+                    .foregroundStyle(Color(themeHex: scenePalette?.buttonForeground) ?? palette.secondary)
                     .frame(height: 16)
             }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
+            .calendarSceneButton(scenePalette, glow: buttonGlow, bordered: true)
             .accessibilityLabel("返回今天")
             .help("返回今天")
 
             Button(action: openSettings) {
                 Image(systemName: "gearshape")
                     .font(.system(size: 14, weight: .medium))
-                    .foregroundStyle(palette.secondary)
+                    .foregroundStyle(Color(themeHex: scenePalette?.buttonForeground) ?? palette.secondary)
                     .frame(width: 28, height: 28)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .calendarSceneButton(scenePalette, glow: buttonGlow)
             .accessibilityLabel("设置")
             .help("设置")
         }
@@ -424,17 +352,21 @@ struct CalendarPopoverView: View {
         } label: {
             HStack(spacing: 6) {
                 Text("\(String(model.selectedYear))年")
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.system(size: 14, weight: .semibold, design: palette.typography.numberDesign))
                     .monospacedDigit()
-                    .foregroundStyle(palette.primary)
+                    .foregroundStyle(Color(themeHex: scenePalette?.buttonForeground) ?? palette.primary)
                 Image(systemName: "chevron.down")
                     .font(.system(size: 9, weight: .semibold))
-                    .foregroundStyle(palette.secondary)
+                    .foregroundStyle(Color(themeHex: scenePalette?.buttonForeground) ?? palette.secondary)
             }
             .padding(.horizontal, 8)
             .frame(height: 24)
-            .background(palette.surface.opacity(0.75), in: shape)
-            .overlay { shape.strokeBorder(palette.divider) }
+            .background(Color(themeHex: scenePalette?.buttonBackground) ?? palette.surface.opacity(0.75), in: shape)
+            .overlay {
+                shape.strokeBorder(Color(themeHex: scenePalette?.accent)?.opacity(buttonGlow ? 0.96 : 0.32) ?? palette.divider)
+            }
+            .shadow(color: buttonGlow ? (Color(themeHex: scenePalette?.accent)?.opacity(0.56) ?? .clear) : .clear, radius: 4)
+            .animation(.easeOut(duration: 0.16), value: buttonGlow)
             .contentShape(shape)
         }
         .buttonStyle(.plain)
@@ -459,7 +391,7 @@ struct CalendarPopoverView: View {
                         Button {
                             isYearPickerOpen = false
                             guard !isSelected else { return }
-                            monthEffectDate = nil
+                            releaseScene(.monthChanged)
                             model.goToYear(year)
                             Task { _ = try? await settings.refreshDefaultHolidays(force: false, years: [year]) }
                         } label: {
@@ -496,16 +428,15 @@ struct CalendarPopoverView: View {
 
     private func monthArrow(_ symbol: String, label: String, offset: Int) -> some View {
         Button {
-            monthEffectDate = nil
+            releaseScene(.monthChanged)
             model.moveMonth(by: offset)
         } label: {
             Image(systemName: symbol)
                 .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(palette.secondary)
+                .foregroundStyle(Color(themeHex: scenePalette?.buttonForeground) ?? palette.secondary)
                 .frame(width: 11, height: 16)
         }
-        .buttonStyle(.bordered)
-        .controlSize(.small)
+        .calendarSceneButton(scenePalette, glow: buttonGlow, bordered: true)
         .accessibilityLabel(Text(label))
         .help(label)
     }
@@ -514,8 +445,10 @@ struct CalendarPopoverView: View {
         HStack(spacing: Self.gridSpacing) {
             ForEach(weekdays, id: \.self) { weekday in
                 Text("周\(weekday)")
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(weekday == "六" || weekday == "日" ? palette.weekend : palette.secondary)
+                    .font(palette.typography.captionFont(size: 11, weight: .medium))
+                    .foregroundStyle(weekday == "六" || weekday == "日"
+                                     ? (Color(themeHex: scenePalette?.weekendNumber ?? scenePalette?.daySubtitle) ?? palette.weekend)
+                                     : (Color(themeHex: scenePalette?.daySubtitle) ?? palette.secondary))
                     .frame(maxWidth: .infinity)
             }
         }
@@ -668,12 +601,14 @@ private struct CalendarDayCell: View {
     let festival: Festival?
     let solarTerm: String?
     let hasSchedule: Bool
-    let customBackground: CalendarThemeRules.Background?
+    let customStyle: CalendarThemeRules.CellStyle?
     let occasionName: String?
     let customSubtitleColor: Color?
     let scheduleDotColor: Color?
     let height: CGFloat
     let palette: CalendarPalette
+    let scenePalette: CalendarThemeScene.Palette?
+    let pulse: Bool
     let action: () -> Void
 
     @State private var isHovered = false
@@ -685,11 +620,14 @@ private struct CalendarDayCell: View {
         Button(action: action) {
             VStack(spacing: 2) {
                 Text("\(day.day)")
-                    .font(.system(size: 18, weight: isToday || isSelected ? .semibold : .regular))
+                    .font(.system(size: 18, weight: isToday || isSelected ? .semibold : palette.typography.numberWeight,
+                                  design: palette.typography.numberDesign))
                     .monospacedDigit()
                     .foregroundStyle(dayColor)
+                    .scaleEffect(pulse ? 1.12 : 1)
+                    .animation(.easeOut(duration: 0.16), value: pulse)
                 Text(occasionName ?? day.lunarDate?.gridLabel ?? "—")
-                    .font(.system(size: 11, weight: occasionName == nil ? .regular : .medium))
+                    .font(palette.typography.captionFont(size: 11, weight: occasionName == nil ? .regular : .medium))
                     .foregroundStyle(subtitleColor)
                     .lineLimit(1)
             }
@@ -698,7 +636,7 @@ private struct CalendarDayCell: View {
             .background(highlight, in: shape)
             .overlay {
                 if isSelected {
-                    shape.strokeBorder(isToday ? palette.todayText.opacity(0.4) : palette.selection, lineWidth: 1)
+                    shape.strokeBorder(isToday ? palette.todayText.opacity(0.4) : (Color(themeHex: scenePalette?.accent) ?? palette.selection), lineWidth: 1)
                         .allowsHitTesting(false)
                 }
             }
@@ -706,7 +644,7 @@ private struct CalendarDayCell: View {
                 if let holiday {
                     Text(holiday.isOffDay ? "休" : "班")
                         .font(.system(size: 8, weight: .semibold))
-                        .foregroundStyle(isToday ? palette.todayText : palette.holiday(holiday))
+                        .foregroundStyle(isToday ? palette.todayText : (Color(themeHex: scenePalette?.weekendNumber ?? scenePalette?.daySubtitle) ?? palette.holiday(holiday)))
                         .padding(3)
                 }
             }
@@ -715,6 +653,15 @@ private struct CalendarDayCell: View {
                     Circle().fill(scheduleDotColor ?? (isToday ? palette.todayText : palette.selection))
                         .frame(width: 4, height: 4)
                         .padding(4)
+                }
+            }
+            .overlay(alignment: .bottomTrailing) {
+                if scenePalette == nil, !isToday, let symbol = customStyle?.symbol {
+                    Image(systemName: symbol)
+                        .font(.system(size: 7, weight: .semibold))
+                        .foregroundStyle(dayColor.opacity(0.72))
+                        .padding(3)
+                        .accessibilityHidden(true)
                 }
             }
             .contentShape(shape)
@@ -727,14 +674,25 @@ private struct CalendarDayCell: View {
 
     private var dayColor: Color {
         if isToday { return palette.todayText }
+        if let scenePalette, let number = Color(themeHex: scenePalette.dayNumber) {
+            if !day.isCurrentMonth { return number.opacity(0.58) }
+            if day.isWeekend || holiday?.isOffDay == true {
+                return Color(themeHex: scenePalette.weekendNumber) ?? number
+            }
+            return number
+        }
         if !day.isCurrentMonth { return palette.muted }
+        if let themeNumber = Color(themeHex: customStyle?.numberColor) { return themeNumber }
         if let holiday { return holiday.isOffDay ? palette.holiday(holiday) : palette.primary }
         return day.isWeekend ? palette.weekend : palette.primary
     }
 
     private var subtitleColor: Color {
-        if let customSubtitleColor { return customSubtitleColor }
         if isToday { return palette.todaySubtitle }
+        if let color = Color(themeHex: scenePalette?.daySubtitle) {
+            return day.isCurrentMonth ? color : color.opacity(0.56)
+        }
+        if let customSubtitleColor { return customSubtitleColor }
         if !day.isCurrentMonth { return palette.muted }
         if let festivalColor { return festivalColor }
         if statutoryName != nil, let holiday { return palette.holiday(holiday) }
@@ -743,7 +701,13 @@ private struct CalendarDayCell: View {
 
     private var highlight: Color {
         if isToday { return palette.today }
-        if let customBackground { return customBackground.swiftUIColor ?? .clear }
+        if let scenePalette {
+            let accent = Color(themeHex: scenePalette.accent) ?? palette.selection
+            if isSelected { return accent.opacity(0.19) }
+            if isHovered { return accent.opacity(0.10) }
+            return .clear
+        }
+        if let color = Color(themeHex: customStyle?.background) { return color }
         if isSelected { return palette.selection.opacity(palette.isDark ? 0.16 : 0.09) }
         if isHovered { return palette.primary.opacity(0.06) }
         guard day.isCurrentMonth else { return .clear }
@@ -767,6 +731,7 @@ private struct CalendarDayCell: View {
 struct CalendarPalette {
     let isDark: Bool
     let theme: CalendarTheme
+    let typography: CalendarThemeTypography
 
     var background: Color { color(0xF4F5F6, 0x23252A) }
     var surface: Color { color(0xFFFFFF, 0x2B2D32) }

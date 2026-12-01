@@ -6,6 +6,8 @@ import UniformTypeIdentifiers
 struct CalendarThemeEditor: View {
     @ObservedObject var settings: CalendarSettings
     @ObservedObject var model: CalendarModel
+    @ObservedObject var playback: CalendarScenePlayback
+    let isSelected: Bool
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var presets: [Preset] = []
@@ -17,28 +19,20 @@ struct CalendarThemeEditor: View {
     @State private var didLoad = false
     @State private var isEditing = false
     @State private var previewTheme: CalendarCustomTheme?
-    @State private var validation: Validation?
-    @State private var application: ApplicationPreview?
     @State private var isDark = false
     @State private var previewMode: PreviewMode = .month
     @State private var previewID = "festival.springFestival"
     @State private var showingPreviewPicker = false
     @State private var error: String?
     @State private var status: String?
-    @State private var previewFailure: String?
-    @State private var previewCanvasUnavailable = false
-    @State private var previewRevision = UUID()
     @State private var showingThemeImporter = false
     @State private var importingThemeFolder = false
-    @StateObject private var scriptEditor = ThemeScriptEditorController()
+    @State private var legacyExport: CalendarThemeScript?
+    @State private var showingLegacyExporter = false
 
-    private static let maximumSourceBytes = 65_536
     private static let bundledThemes = [
-        (resource: "CalendarDefaultTheme", name: "节日与节气"),
         (resource: "CalendarPrismTheme", name: "四季流光"),
-        (resource: "CalendarWoodcutTheme", name: "四时版画"),
-        (resource: "CalendarDioramaTheme", name: "桌上四季"),
-        (resource: "CalendarTransitTheme", name: "四季线路图")
+        (resource: "CalendarWoodcutTheme", name: "四时版画")
     ]
 
     private struct Preset: Identifiable {
@@ -56,17 +50,11 @@ struct CalendarThemeEditor: View {
         var id: Self { self }
     }
 
-    private struct Validation: Identifiable {
-        let id = UUID()
-        let source: String
-        let monthSize: CGSize?
-    }
-
-    private struct ApplicationPreview: Identifiable {
-        let id = UUID()
-        let theme: CalendarCustomTheme
-        let isDark: Bool
-        let remainingAppearances: [Bool]
+    private struct PreviewRequest: Equatable {
+        let selection: Selection
+        let itemID: String
+        let scene: CalendarThemeScene
+        let reduceMotion: Bool
     }
 
     private enum PreviewCategory: String, CaseIterable {
@@ -79,14 +67,13 @@ struct CalendarThemeEditor: View {
         let id: String
         let name: String
         let category: PreviewCategory
-        let background: CalendarThemeRules.Background?
-        var subtitleColor: String? = nil
+        let cell: CalendarThemeRules.CellStyle?
+        var scene: CalendarThemeScene? = nil
         var badge: CalendarThemeRules.BadgeStyle? = nil
         var dotColor: String? = nil
         var row: CalendarThemeRules.ScheduleRule.RowStyle? = nil
     }
 
-    private var isBusy: Bool { validation != nil || application != nil }
     private var selectedScript: CalendarThemeScript? {
         switch selection {
         case .system: return nil
@@ -112,13 +99,29 @@ struct CalendarThemeEditor: View {
         })
     }
 
-    init(settings: CalendarSettings, model: CalendarModel) {
+    private var availableItems: [PreviewItem] {
+        guard let theme = previewTheme, theme.source == source else { return [] }
+        return previewItems(for: theme.rules(isDark: isDark))
+    }
+
+    private var previewRequest: PreviewRequest? {
+        guard isSelected, playback.isVisible, !isEditing, previewMode == .month else { return nil }
+        let items = availableItems
+        guard let item = items.first(where: { $0.id == previewID }) ?? items.first,
+              let scene = item.scene else { return nil }
+        return PreviewRequest(selection: selection, itemID: item.id, scene: scene, reduceMotion: reduceMotion)
+    }
+
+    init(settings: CalendarSettings, model: CalendarModel, playback: CalendarScenePlayback, isSelected: Bool) {
         self.settings = settings
         self.model = model
+        self.playback = playback
+        self.isSelected = isSelected
     }
 
     var body: some View {
-        HStack(alignment: .top, spacing: 18) {
+        let request = previewRequest
+        return HStack(alignment: .top, spacing: 18) {
             sidebar
                 .frame(width: 176)
             Divider()
@@ -129,11 +132,10 @@ struct CalendarThemeEditor: View {
                         .lineLimit(1)
                     Spacer()
                     if selectedScript != nil {
-                        Button(isEditing ? "返回预览" : "编辑脚本") {
+                        Button(isEditing ? "返回预览" : "编辑 JSON") {
                             isEditing.toggle()
                             if !isEditing { prepare(apply: false) }
                         }
-                        .disabled(isBusy)
                     }
                 }
 
@@ -150,24 +152,19 @@ struct CalendarThemeEditor: View {
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
                         .frame(maxHeight: 44)
-                    } else if let application {
-                        Text(application.isDark ? "正在检查深色动效…" : "正在检查浅色动效…")
-                    } else if validation != nil {
-                        Text("正在检查主题…")
                     } else if let status {
                         Text(status)
                     } else if hasEdits {
-                        Text("脚本有未应用的修改")
+                        Text("主题有未应用的修改")
                     } else if isApplied {
                         Label("使用中", systemImage: "checkmark.circle")
                     } else {
                         Text("预览中 · 应用后才会切换主题")
                     }
                     Spacer(minLength: 8)
-                    if isBusy { ProgressView().controlSize(.small) }
                     Button("应用主题") { applySelection() }
                         .buttonStyle(.borderedProminent)
-                        .disabled(isBusy || isApplied)
+                        .disabled(isApplied)
                 }
                 .font(.callout)
                 .foregroundStyle(.secondary)
@@ -180,14 +177,28 @@ struct CalendarThemeEditor: View {
                 prepare(apply: false)
             }
         }
-        .onDisappear { cancelPendingWork() }
+        .task(id: request) {
+            guard !Task.isCancelled, request == previewRequest else { return }
+            if let request {
+                playback.play(request.scene, reduceMotion: request.reduceMotion)
+            } else {
+                playback.release(.previewChanged)
+            }
+        }
+        .onDisappear { playback.release(.tabChanged) }
         .fileImporter(isPresented: $showingThemeImporter,
-                      allowedContentTypes: importingThemeFolder ? [.folder] : [.javaScript]) { result in
+                      allowedContentTypes: importingThemeFolder ? [.folder] : [.json]) { result in
             if importingThemeFolder {
                 selectThemeFolder(result)
             } else {
                 importTheme(result)
             }
+        }
+        .fileExporter(isPresented: $showingLegacyExporter,
+                      document: legacyExport.map { LegacyThemeExport(source: $0.source) },
+                      contentType: .javaScript, defaultFilename: legacyExport?.name) { result in
+            legacyExport = nil
+            if case .failure(let failure) = result { error = failure.localizedDescription }
         }
         .alert("移除主题？", isPresented: Binding(
             get: { removal != nil },
@@ -198,29 +209,7 @@ struct CalendarThemeEditor: View {
         } message: { script in
             Text("从主题列表移除「\(script.name)」。")
         }
-        .task(id: application?.id) {
-            guard let application else { return }
-            do { try await Task.sleep(nanoseconds: 10_000_000_000) } catch { return }
-            guard !Task.isCancelled else { return }
-            previewFailed("预览绘制超时，请重试。", source: application.theme.source, application: application, fatal: true)
-        }
         .padding(16)
-        .background {
-            if let validation {
-                CalendarThemeCanvas(
-                    request: .validate(validation.source, monthSize: validation.monthSize),
-                    onValidation: { rules in validated(rules, request: validation) },
-                    onFailure: { message in
-                        guard self.validation?.id == validation.id else { return }
-                        self.validation = nil
-                        error = message
-                    }
-                )
-                .id(validation.id)
-                .frame(width: 1, height: 1)
-                .allowsHitTesting(false)
-            }
-        }
     }
 
     private var sidebar: some View {
@@ -233,8 +222,7 @@ struct CalendarThemeEditor: View {
                 } label: {
                     Label("刷新主题", systemImage: "arrow.clockwise")
                 }
-                .disabled(isBusy)
-            }
+                }
             ScrollView {
                 VStack(alignment: .leading, spacing: 4) {
                     themeRow("系统样式", symbol: "calendar", choice: .system, applied: settings.customTheme == nil)
@@ -247,7 +235,7 @@ struct CalendarThemeEditor: View {
                         themeRow(script.name, symbol: "doc", choice: .saved(script.id), applied: applied)
                             .contextMenu {
                                 Button("移除主题…", role: .destructive) { removal = script }
-                                    .disabled(applied || isBusy)
+                                    .disabled(applied)
                             }
                     }
                     if let importedScript {
@@ -273,6 +261,17 @@ struct CalendarThemeEditor: View {
                             refreshThemes(from: nil, updatingFolder: true)
                         }
                     }
+                    let legacy = settings.legacyThemeScripts()
+                    if !legacy.isEmpty {
+                        Menu("导出旧版主题…") {
+                            ForEach(legacy) { script in
+                                Button(script.name) {
+                                    legacyExport = script
+                                    showingLegacyExporter = true
+                                }
+                            }
+                        }
+                    }
                 } label: {
                     Label("主题文件夹", systemImage: "folder")
                         .labelStyle(.iconOnly)
@@ -280,7 +279,6 @@ struct CalendarThemeEditor: View {
                 .fixedSize()
                 .help(settings.themeFolder?.path ?? "选择主题文件夹")
             }
-            .disabled(isBusy)
             Divider()
             Text("日历强调色").font(.headline)
             HStack(spacing: 9) {
@@ -329,41 +327,34 @@ struct CalendarThemeEditor: View {
         .buttonStyle(.plain)
         .help(name)
         .accessibilityAddTraits(selection == choice ? .isSelected : [])
-        .disabled(isBusy)
     }
 
     private var scriptPanel: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text("JavaScript").font(.caption).foregroundStyle(.secondary)
+                Text("JSON").font(.caption).foregroundStyle(.secondary)
                 Spacer()
                 Menu("规则参考") {
                     referenceMenu("节日 ID", entries: CalendarThemeRules.festivalNames)
                     referenceMenu("节气 ID", entries: CalendarThemeRules.solarTermNames)
                     scheduleMenu("插入日程规则", action: insertScheduleRule)
                     scheduleMenu("复制日程匹配条件") { schedule in
-                        copy("match: { id: \"\(schedule.id.uuidString)\" }")
+                        copy("\"match\": { \"id\": \"\(schedule.id.uuidString)\" }")
                     }
                 }
-                .disabled(isBusy)
             }
-            ThemeScriptEditor(source: draftSource, isEditable: !isBusy, controller: scriptEditor)
+            ThemeScriptEditor(source: draftSource)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .border(Color.secondary.opacity(0.25))
         }
     }
 
     private var preview: some View {
-        let application = application
-        let dark = application?.isDark ?? isDark
-        let theme = application?.theme ?? (previewTheme?.source == source ? previewTheme : nil)
-        let allItems: [PreviewItem] = theme.map { previewItems(for: $0.rules(isDark: dark)) } ?? []
-        let items = application == nil ? allItems : allItems.filter { $0.background?.painter != nil }
+        let items = availableItems
         let item = items.first { $0.id == previewID } ?? items.first
-        let palette = CalendarPalette(isDark: dark, theme: settings.theme)
-        let canPreviewMonth = item.map {
-            $0.background?.painter != nil && $0.category != .schedule
-        } ?? true
+        let typography = previewTheme?.source == source ? previewTheme?.typography : nil
+        let palette = CalendarPalette(isDark: isDark, theme: settings.theme, typography: typography ?? .system)
+        let canPreviewMonth = item?.scene != nil
         let showMonth = canPreviewMonth && previewMode == .month
 
         return VStack(alignment: .leading, spacing: 8) {
@@ -382,7 +373,7 @@ struct CalendarThemeEditor: View {
                 .labelsHidden()
                 .frame(width: 143)
                 .disabled(!canPreviewMonth)
-                Picker("预览外观", selection: Binding(get: { dark }, set: { isDark = $0 })) {
+                Picker("预览外观", selection: $isDark) {
                     Text("浅色").tag(false)
                     Text("深色").tag(true)
                 }
@@ -390,11 +381,9 @@ struct CalendarThemeEditor: View {
                 .labelsHidden()
                 .frame(width: 104)
             }
-            .disabled(isBusy)
 
             GeometryReader { geometry in
-                previewStage(item, theme: theme, items: items, application: application,
-                             palette: palette, showMonth: showMonth, size: geometry.size)
+                previewStage(item, palette: palette, showMonth: showMonth, size: geometry.size)
             }
             .frame(minHeight: 190)
         }
@@ -417,8 +406,12 @@ struct CalendarThemeEditor: View {
         .accessibilityValue("\(selected.category.rawValue) · \(selected.name)")
         .popover(isPresented: $showingPreviewPicker) {
             PreviewPicker(items: items, selected: selected) { item in
+                let current = previewRequest
                 previewID = item.id
                 showingPreviewPicker = false
+                if let current, current.itemID == item.id {
+                    playback.play(current.scene, reduceMotion: current.reduceMotion)
+                }
             }
         }
     }
@@ -529,29 +522,23 @@ struct CalendarThemeEditor: View {
         }
     }
 
-    private func previewStage(_ item: PreviewItem?, theme: CalendarCustomTheme?, items: [PreviewItem],
-                              application: ApplicationPreview?, palette: CalendarPalette,
-                              showMonth: Bool, size: CGSize) -> some View {
+    private func previewStage(_ item: PreviewItem?, palette: CalendarPalette, showMonth: Bool, size: CGSize) -> some View {
         let cellSize = CGSize(width: 111, height: 64)
         let cell = CGRect(x: (size.width - cellSize.width) / 2, y: (size.height - cellSize.height) / 2,
                           width: cellSize.width, height: cellSize.height)
-        let target = showMonth ? CGRect(origin: .zero, size: size) : cell
+        let presentation = showMonth && playback.presentation?.scene == item?.scene ? playback.presentation : nil
         let shape = RoundedRectangle(cornerRadius: 11)
         return ZStack(alignment: .topLeading) {
             palette.surface
             if !showMonth {
                 RoundedRectangle(cornerRadius: 7)
-                    .fill(item?.background?.swiftUIColor ?? palette.background)
+                    .fill(Color(themeHex: item?.cell?.background) ?? palette.background)
                     .frame(width: cell.width, height: cell.height)
                     .position(x: cell.midX, y: cell.midY)
             }
-            if !previewCanvasUnavailable, let theme, let item, let painter = item.background?.painter {
-                previewCanvas(theme, item: item, painter: painter, items: items,
-                              application: application, isDark: palette.isDark, target: target, sampleCell: cell)
-                    .frame(width: size.width, height: size.height)
-            }
             if showMonth {
-                sampleMonth(item, palette: palette)
+                if let presentation { CalendarThemeSceneView(presentation: presentation) }
+                sampleMonth(item, palette: palette, presentation: presentation)
             } else {
                 previewCell(item, palette: palette)
                     .frame(width: cell.width, height: cell.height)
@@ -566,36 +553,57 @@ struct CalendarThemeEditor: View {
         .environment(\.colorScheme, palette.isDark ? .dark : .light)
     }
 
-    private func sampleMonth(_ item: PreviewItem?, palette: CalendarPalette) -> some View {
+    private func sampleMonth(_ item: PreviewItem?, palette: CalendarPalette,
+                             presentation: CalendarScenePlayback.Presentation?) -> some View {
         let firstWeekday = settings.firstWeekday - 1
         let columns = Array(repeating: GridItem(.flexible(), spacing: 4), count: 7)
+        let scenePalette = presentation?.scene.palette
+        let titleGlow = presentation?.hasCue(.monthTitle, effect: .glow) == true
+        let buttonGlow = presentation?.hasCue(.buttons, effect: .glow) == true
         return GeometryReader { geometry in
-            let rowHeight = max(18, (geometry.size.height - 56) / 5)
+            let rowHeight = max(18, (geometry.size.height - 90) / 5)
             VStack(spacing: 8) {
+                HStack(spacing: 10) {
+                    previewArrow("chevron.left", scenePalette: scenePalette, glow: buttonGlow)
+                    Text("02").font(.system(.headline, design: palette.typography.numberDesign).monospacedDigit())
+                        .foregroundStyle(Color(themeHex: scenePalette?.monthTitle) ?? palette.primary)
+                        .shadow(color: titleGlow ? (Color(themeHex: scenePalette?.accent) ?? .clear) : .clear, radius: 7)
+                        .animation(.easeOut(duration: 0.16), value: titleGlow)
+                    previewArrow("chevron.right", scenePalette: scenePalette, glow: buttonGlow)
+                }
+                .frame(maxWidth: .infinity)
+                .frame(height: 29)
+                .background(Color(themeHex: scenePalette?.toolbarBackground) ?? palette.toolbar,
+                            in: RoundedRectangle(cornerRadius: 6))
                 HStack(spacing: 4) {
                     ForEach(0..<7) { column in
                         let day = (column + firstWeekday) % 7
                         Text(CalendarDay.weekdayNames[day])
-                            .font(.caption.weight(.medium))
-                            .foregroundStyle(day == 0 || day == 6 ? palette.weekend : palette.secondary)
+                            .font(palette.typography == .woodcut
+                                  ? palette.typography.captionFont(size: 11, weight: .medium) : .caption.weight(.medium))
+                            .foregroundStyle(Color(themeHex: scenePalette?.daySubtitle) ?? (day == 0 || day == 6 ? palette.weekend : palette.secondary))
                             .frame(maxWidth: .infinity)
                     }
                 }
                 LazyVGrid(columns: columns, spacing: 3) {
                     ForEach(1...31, id: \.self) { day in
                         if day == 22 {
-                            previewCell(item, palette: palette)
+                            previewCell(item, palette: palette, scenePalette: scenePalette, pulse:
+                                presentation?.hasCue(.selectedDate, effect: .pulse) == true)
                                 .frame(maxWidth: .infinity)
                                 .frame(height: rowHeight)
                                 .overlay {
                                     RoundedRectangle(cornerRadius: 7)
-                                        .strokeBorder(palette.selection, lineWidth: 1)
+                                        .strokeBorder(Color(themeHex: scenePalette?.accent) ?? palette.selection, lineWidth: 1)
                                 }
                         } else {
                             let weekday = (firstWeekday + day - 1) % 7
+                            let weekend = weekday == 0 || weekday == 6
+                            let themed = weekend ? scenePalette?.weekendNumber ?? scenePalette?.dayNumber : scenePalette?.dayNumber
                             Text(day.formatted())
-                                .font(.system(size: 16).monospacedDigit())
-                                .foregroundStyle(weekday == 0 || weekday == 6 ? palette.weekend : palette.primary)
+                                .font(.system(size: 16, weight: palette.typography.numberWeight,
+                                              design: palette.typography.numberDesign).monospacedDigit())
+                                .foregroundStyle(Color(themeHex: themed) ?? (weekend ? palette.weekend : palette.primary))
                                 .frame(maxWidth: .infinity)
                                 .frame(height: rowHeight)
                         }
@@ -608,13 +616,25 @@ struct CalendarThemeEditor: View {
         .accessibilityLabel(item.map { "\($0.name)整月效果示例" } ?? "月历样式示例")
     }
 
-    private func previewCell(_ item: PreviewItem?, palette: CalendarPalette) -> some View {
+    private func previewArrow(_ symbol: String, scenePalette: CalendarThemeScene.Palette?, glow: Bool) -> some View {
+        Button {} label: { Image(systemName: symbol).font(.caption.weight(.semibold)) }
+            .calendarSceneButton(scenePalette, glow: glow, bordered: true)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+
+    private func previewCell(_ item: PreviewItem?, palette: CalendarPalette,
+                             scenePalette: CalendarThemeScene.Palette? = nil, pulse: Bool = false) -> some View {
         VStack(spacing: 2) {
-            Text("22").font(.system(size: 18)).foregroundStyle(palette.primary)
+            Text("22").font(.system(size: 18, weight: palette.typography.numberWeight,
+                                     design: palette.typography.numberDesign))
+                .foregroundStyle(Color(themeHex: scenePalette?.dayNumber ?? item?.cell?.numberColor) ?? palette.primary)
+                .scaleEffect(pulse ? 1.12 : 1)
+                .animation(.easeOut(duration: 0.16), value: pulse)
             Text(item?.name ?? "廿二")
-                .font(.system(size: 11))
+                .font(palette.typography.captionFont(size: 11))
                 .lineLimit(1)
-                .foregroundStyle(Color(themeHex: item?.subtitleColor) ?? palette.secondary)
+                .foregroundStyle(Color(themeHex: scenePalette?.daySubtitle ?? item?.cell?.subtitleColor) ?? palette.secondary)
                 .padding(.horizontal, 4)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -623,40 +643,15 @@ struct CalendarThemeEditor: View {
                 Circle().fill(dotColor).frame(width: 4, height: 4).padding(4)
             }
         }
-    }
-
-    private func previewCanvas(_ theme: CalendarCustomTheme, item: PreviewItem, painter: String, items: [PreviewItem],
-                               application: ApplicationPreview?, isDark: Bool, target: CGRect, sampleCell: CGRect) -> some View {
-        let showMonth = target != sampleCell
-        // 日期格切到整月时，使用独立的绘制对象来启动整月动画。
-        let visibleID = showMonth ? "month." + item.id : item.id
-        let visibleTile = CalendarThemeTile(id: visibleID, painter: painter, frame: target)
-        var tiles = [visibleTile]
-        if application != nil {
-            tiles += items.compactMap { entry in
-                guard let painter = entry.background?.painter, showMonth || entry.id != item.id else { return nil }
-                return CalendarThemeTile(id: entry.id, painter: painter, frame: sampleCell)
+        .overlay(alignment: .bottomTrailing) {
+            if scenePalette == nil, let symbol = item?.cell?.symbol {
+                Image(systemName: symbol)
+                    .font(.caption2)
+                    .foregroundStyle(Color(themeHex: item?.cell?.numberColor) ?? palette.secondary)
+                    .padding(5)
+                    .accessibilityHidden(true)
             }
         }
-
-        return CalendarThemeCanvas(
-            request: .draw(theme, .init(
-                tiles: tiles, isDark: isDark, reduceMotion: reduceMotion,
-                previewTileID: application == nil ? nil : visibleID
-            )),
-            onFailure: { previewFailed($0, source: theme.source, application: application, fatal: true) },
-            onDrawingError: { key, message in
-                let name = key.id == visibleID ? item.name : items.first { $0.id == key.id }?.name
-                let details = name.map { "\($0)绘制失败：\(message)" } ?? message
-                previewFailed(details, source: theme.source, application: application, fatal: false)
-            },
-            onPreviewPassed: {
-                if let application { applicationPreviewPassed(application) }
-            }
-        )
-        .id(application?.id ?? previewRevision)
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
     }
 
     @ViewBuilder
@@ -688,13 +683,12 @@ struct CalendarThemeEditor: View {
         let festivals = rules.festivals.keys.sorted().compactMap { id -> PreviewItem? in
             guard let style = rules.festivals[id] else { return nil }
             return PreviewItem(id: "festival." + id, name: CalendarThemeRules.festivalNames[id] ?? id,
-                               category: .festival, background: style.background,
-                               subtitleColor: style.subtitleColor, badge: style.badge)
+                               category: .festival, cell: style.cell, scene: style.scene, badge: style.badge)
         }
         let solarTerms = CalendarThemeRules.solarTermsInDateOrder.compactMap { term -> PreviewItem? in
             guard let style = rules.solarTerms[term.id] else { return nil }
             return PreviewItem(id: "solarTerm." + term.id, name: term.name, category: .solarTerm,
-                               background: style.background, subtitleColor: style.subtitleColor, badge: style.badge)
+                               cell: style.cell, scene: style.scene, badge: style.badge)
         }
         let schedules = rules.identifiedSchedules.enumerated().map { index, entry in
             let (key, rule) = entry
@@ -704,7 +698,7 @@ struct CalendarThemeEditor: View {
             } else {
                 name = rule.match.titleEquals ?? rule.match.titleContains ?? "日程规则 \(index + 1)"
             }
-            return PreviewItem(id: key, name: name, category: .schedule, background: rule.background,
+            return PreviewItem(id: key, name: name, category: .schedule, cell: rule.cell,
                                dotColor: rule.dotColor, row: rule.row)
         }
         return festivals + solarTerms + schedules
@@ -735,11 +729,25 @@ struct CalendarThemeEditor: View {
     }
 
     private func insertScheduleRule(_ schedule: CalendarSchedule) {
-        let rule = "      { match: { id: \"\(schedule.id.uuidString)\" }, dotColor: \"#B52D78\" },\n"
-        if scriptEditor.insert(rule, before: "// 在此插入日程规则") {
-            error = nil
-        } else {
-            error = "无法插入日程规则。请将光标放在 schedules 数组内后重试。"
+        do {
+            guard var document = try JSONSerialization.jsonObject(with: Data(source.utf8)) as? [String: Any] else {
+                throw CalendarThemeError.invalid("主题需要是 JSON 对象。")
+            }
+            for appearance in ["light", "dark"] {
+                guard var rules = document[appearance] as? [String: Any] else {
+                    throw CalendarThemeError.invalid("请先填写 \(appearance) 外观规则。")
+                }
+                guard var schedules = (rules["schedules"] ?? [[String: Any]]()) as? [[String: Any]] else {
+                    throw CalendarThemeError.invalid("\(appearance).schedules 需要日程规则数组。")
+                }
+                schedules.append(["match": ["id": schedule.id.uuidString], "dotColor": "#B52D78"])
+                rules["schedules"] = schedules
+                document[appearance] = rules
+            }
+            let data = try JSONSerialization.data(withJSONObject: document, options: [.prettyPrinted, .sortedKeys])
+            draftSource.wrappedValue = String(decoding: data, as: UTF8.self)
+        } catch {
+            self.error = error.localizedDescription
         }
     }
 
@@ -748,21 +756,21 @@ struct CalendarThemeEditor: View {
 
         var errorDescription: String? {
             switch self {
-            case .unsupportedFile: return "请选择一个 .js 主题文件。"
-            case .tooLarge: return "主题脚本最大为 64 KB。"
+            case .unsupportedFile: return "请选择一个 v2 .json 主题文件。"
+            case .tooLarge: return "主题配置最大为 64 KB。"
             case .invalidEncoding: return "主题文件需要使用 UTF-8 编码。"
             }
         }
     }
 
     private static func readThemeSource(from url: URL) throws -> String {
-        guard url.pathExtension.lowercased() == "js", try url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true else {
+        guard url.pathExtension.lowercased() == "json", try url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true else {
             throw ThemeFileError.unsupportedFile
         }
         let file = try FileHandle(forReadingFrom: url)
         defer { try? file.close() }
-        let data = try file.read(upToCount: maximumSourceBytes + 1) ?? Data()
-        guard data.count <= maximumSourceBytes else { throw ThemeFileError.tooLarge }
+        let data = try file.read(upToCount: CalendarCustomTheme.maximumSourceBytes + 1) ?? Data()
+        guard data.count <= CalendarCustomTheme.maximumSourceBytes else { throw ThemeFileError.tooLarge }
         guard let source = String(data: data, encoding: .utf8) else { throw ThemeFileError.invalidEncoding }
         return source
     }
@@ -775,7 +783,7 @@ struct CalendarThemeEditor: View {
 
     private static func bundledPresets() -> [Preset] {
         bundledThemes.compactMap { resource, name in
-            guard let url = Bundle.main.url(forResource: resource, withExtension: "js"),
+            guard let url = Bundle.main.url(forResource: resource, withExtension: "json"),
                   let source = try? readThemeSource(from: url) else { return nil }
             return Preset(id: url.standardizedFileURL, script: CalendarThemeScript(name: name, source: source))
         }
@@ -785,21 +793,20 @@ struct CalendarThemeEditor: View {
         -> (presets: [Preset], skipped: Int) {
         let files = try FileManager.default.contentsOfDirectory(
             at: folder, includingPropertiesForKeys: [.isRegularFileKey], options: [.skipsHiddenFiles]
-        ).filter { $0.pathExtension.lowercased() == "js" }
+        ).filter { $0.pathExtension.lowercased() == "json" }
             .sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
 
         var presets = bundled
         var sources = Set(bundled.map(\.script.source))
         var skipped = 0
         for file in files {
-            guard let source = try? readThemeSource(from: file) else {
+            guard let source = try? readThemeSource(from: file),
+                  let theme = try? CalendarCustomTheme(source: source) else {
                 skipped += 1
                 continue
             }
             guard sources.insert(source).inserted else { continue }
-            let basename = file.deletingPathExtension().lastPathComponent
-            let bundledName = bundledThemes.first { $0.resource == basename }?.name
-            let name = bundledName.map { "\($0)（文件夹）" } ?? basename
+            let name = bundled.contains { $0.script.name == theme.name } ? "\(theme.name)（文件夹）" : theme.name
             presets.append(Preset(id: file.standardizedFileURL, script: CalendarThemeScript(name: name, source: source)))
         }
         return (presets, skipped)
@@ -817,7 +824,6 @@ struct CalendarThemeEditor: View {
     }
 
     private func refreshThemes(from folder: URL?, updatingFolder: Bool = false, initialLoad: Bool = false) {
-        guard !isBusy else { return }
         let previous = selectedScript
         let edited = hasEdits
         let bundled = Self.bundledPresets()
@@ -846,15 +852,14 @@ struct CalendarThemeEditor: View {
             } else if !edited, let script = selectedScript, script.source != source {
                 drafts[selection] = nil
                 showTheme(selection, editing: isEditing)
-            } else if !isEditing, !isApplied, selectedScript != nil,
-                      previewTheme?.source != source || previewFailure != nil {
+            } else if !isEditing, !isApplied, selectedScript != nil, previewTheme?.source != source {
                 prepare(apply: false)
             } else {
                 error = nil
             }
             if let folderError { error = folderError }
             if skipped > 0 {
-                status = "主题已刷新，跳过 \(skipped) 个无法读取的文件。"
+                status = "主题已刷新，跳过 \(skipped) 个无效主题文件。"
             } else if edited, hasEdits {
                 status = "主题已刷新，保留未应用的脚本修改。"
             } else if !initialLoad {
@@ -881,7 +886,7 @@ struct CalendarThemeEditor: View {
     }
 
     private func choose(_ next: Selection) {
-        guard !isBusy, next != selection else { return }
+        guard next != selection else { return }
         drafts[selection] = hasEdits ? source : nil
         showTheme(next)
     }
@@ -891,15 +896,19 @@ struct CalendarThemeEditor: View {
         source = drafts[next] ?? selectedScript?.source ?? ""
         isEditing = editing
         previewTheme = nil
-        previewFailure = nil
-        previewCanvasUnavailable = false
-        previewRevision = UUID()
         error = nil
         status = nil
         if let active = settings.customTheme, active.source == source {
             previewTheme = active
         } else if !editing, selectedScript != nil {
             prepare(apply: false)
+        }
+        if previewMode == .month, let theme = previewTheme {
+            let items = previewItems(for: theme.rules(isDark: isDark))
+            if !items.contains(where: { $0.id == previewID && $0.scene != nil }),
+               let item = items.first(where: { $0.scene != nil }) {
+                previewID = item.id
+            }
         }
     }
 
@@ -923,7 +932,7 @@ struct CalendarThemeEditor: View {
     }
 
     private func applySelection() {
-        guard !isBusy, !isApplied else { return }
+        guard !isApplied else { return }
         if selection == .system {
             settings.resetCustomTheme()
             error = nil
@@ -935,88 +944,26 @@ struct CalendarThemeEditor: View {
     }
 
     private func prepare(apply: Bool) {
-        guard !isBusy else { return }
         error = nil
         status = nil
-        guard source.utf8.count <= Self.maximumSourceBytes else {
-            error = ThemeFileError.tooLarge.localizedDescription
-            return
-        }
-        if !apply, previewTheme?.source == source, previewFailure == nil { return }
-        let monthSize = apply ? applicationMonthSize : nil
-        validation = Validation(source: source, monthSize: monthSize)
-    }
-
-    private var applicationMonthSize: CGSize {
-        let layout = NSScreen.main.map { screen in
-            let available = CGSize(width: screen.visibleFrame.width - 16, height: screen.visibleFrame.height - 24)
-            return settings.popoverLayout.fitted(in: available)
-        } ?? CalendarPopoverLayout()
-        return CGSize(width: CGFloat(layout.calendarWidth), height: CGFloat(layout.height) - 2 * CalendarPopoverLayout.outerPadding)
-    }
-
-    private func validated(_ rules: CalendarThemeAppearances, request: Validation) {
-        guard validation?.id == request.id else { return }
-        validation = nil
-        guard source == request.source else { return }
-        let theme = CalendarCustomTheme(source: source, rules: rules)
-        previewTheme = theme
-        previewFailure = nil
-        previewCanvasUnavailable = false
-        previewRevision = UUID()
-        if selection == .imported, let importedScript {
-            do {
-                if let existing = choice(for: source) {
-                    selection = existing
-                } else {
-                    let script = CalendarThemeScript(id: importedScript.id, name: importedScript.name, source: source)
-                    try settings.saveThemeScript(script)
-                    selection = .saved(script.id)
-                }
+        do {
+            let theme: CalendarCustomTheme
+            if let previewTheme, previewTheme.source == source {
+                theme = previewTheme
+            } else {
+                theme = try CalendarCustomTheme(source: source)
+                previewTheme = theme
+            }
+            if selection == .imported, let importedScript {
+                let script = CalendarThemeScript(id: importedScript.id, name: theme.name, source: source)
+                try settings.saveThemeScript(script)
+                selection = .saved(script.id)
                 drafts[.imported] = nil
                 self.importedScript = nil
-            } catch {
-                self.error = error.localizedDescription
-                return
             }
-        }
-        if request.monthSize != nil {
-            beginApplicationPreview(theme)
-        }
-    }
-
-    private func beginApplicationPreview(_ theme: CalendarCustomTheme) {
-        let appearances = [false, true].filter { dark in
-            previewItems(for: theme.rules(isDark: dark)).contains { $0.background?.painter != nil }
-        }
-        advanceApplicationPreview(theme, appearances: appearances)
-    }
-
-    private func advanceApplicationPreview(_ theme: CalendarCustomTheme, appearances: [Bool]) {
-        if let appearance = appearances.first {
-            application = ApplicationPreview(theme: theme, isDark: appearance,
-                                             remainingAppearances: Array(appearances.dropFirst()))
-        } else {
-            application = nil
-            save(theme)
-        }
-    }
-
-    private func applicationPreviewPassed(_ attempt: ApplicationPreview) {
-        guard application?.id == attempt.id, source == attempt.theme.source else { return }
-        advanceApplicationPreview(attempt.theme, appearances: attempt.remainingAppearances)
-    }
-
-    private func previewFailed(_ message: String, source: String, application attempt: ApplicationPreview?, fatal: Bool) {
-        guard validation == nil, previewTheme?.source == source, application?.id == attempt?.id else { return }
-        application = nil
-        if fatal || attempt != nil { previewCanvasUnavailable = true }
-        let appearance = attempt.map { $0.isDark ? "深色预览：" : "浅色预览：" } ?? ""
-        let message = appearance + message
-        previewFailure = message
-        if self.source == source {
-            error = message
-            status = nil
+            if apply { save(theme) }
+        } catch {
+            self.error = error.localizedDescription
         }
     }
 
@@ -1027,7 +974,7 @@ struct CalendarThemeEditor: View {
             if existing == nil, let selectedScript {
                 switch selection {
                 case .saved:
-                    script = CalendarThemeScript(id: selectedScript.id, name: selectedScript.name, source: theme.source)
+                    script = CalendarThemeScript(id: selectedScript.id, name: theme.name, source: theme.source)
                 default:
                     script = CalendarThemeScript(name: selectedScript.name + "（自定义）", source: theme.source)
                 }
@@ -1055,47 +1002,31 @@ struct CalendarThemeEditor: View {
         removal = nil
     }
 
-    private func cancelPendingWork() {
-        validation = nil
-        application = nil
-    }
 }
 
-@MainActor
-private final class ThemeScriptEditorController: ObservableObject {
-    weak var textView: NSTextView?
+private struct LegacyThemeExport: FileDocument {
+    static var readableContentTypes: [UTType] { [.javaScript] }
 
-    func insert(_ rule: String, before marker: String) -> Bool {
-        guard let textView, textView.isEditable, let storage = textView.textStorage else { return false }
-        let text = textView.string as NSString
-        let markerRange = text.range(of: marker)
-        let offset: Int
-        if markerRange.location != NSNotFound {
-            offset = text.lineRange(for: markerRange).location
-        } else {
-            offset = textView.selectedRange().location
+    let source: String
+
+    init(source: String) { self.source = source }
+
+    init(configuration: ReadConfiguration) throws {
+        guard let contents = configuration.file.regularFileContents,
+              let text = String(data: contents, encoding: .utf8) else {
+            throw CocoaError(.fileReadCorruptFile)
         }
-        guard offset <= text.length else { return false }
+        source = text
+    }
 
-        let lineStart = offset == 0 || text.character(at: offset - 1) == 10
-        let insertion = lineStart ? rule : "\n" + rule
-        let range = NSRange(location: offset, length: 0)
-        guard textView.shouldChangeText(in: range, replacementString: insertion) else { return false }
-        storage.replaceCharacters(in: range, with: insertion)
-        let caret = NSRange(location: offset + insertion.utf16.count, length: 0)
-        textView.setSelectedRange(caret)
-        textView.didChangeText()
-        textView.window?.makeFirstResponder(textView)
-        textView.scrollRangeToVisible(caret)
-        return true
+    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
+        FileWrapper(regularFileWithContents: Data(source.utf8))
     }
 }
 
 @MainActor
 private struct ThemeScriptEditor: NSViewRepresentable {
     @Binding var source: String
-    let isEditable: Bool
-    let controller: ThemeScriptEditorController
 
     func makeCoordinator() -> Coordinator { Coordinator(source: $source) }
 
@@ -1104,7 +1035,6 @@ private struct ThemeScriptEditor: NSViewRepresentable {
         guard let textView = scrollView.documentView as? NSTextView else { return scrollView }
         textView.string = source
         textView.delegate = context.coordinator
-        textView.isEditable = isEditable
         textView.isRichText = false
         textView.allowsUndo = true
         textView.isAutomaticQuoteSubstitutionEnabled = false
@@ -1113,15 +1043,13 @@ private struct ThemeScriptEditor: NSViewRepresentable {
         textView.isAutomaticSpellingCorrectionEnabled = false
         textView.font = .monospacedSystemFont(ofSize: 12, weight: .regular)
         textView.textContainerInset = NSSize(width: 4, height: 6)
-        textView.setAccessibilityLabel("JavaScript 主题代码")
-        controller.textView = textView
+        textView.setAccessibilityLabel("JSON 主题配置")
         return scrollView
     }
 
     func updateNSView(_ scrollView: NSScrollView, context: Context) {
         guard let textView = scrollView.documentView as? NSTextView else { return }
         context.coordinator.source = $source
-        if textView.isEditable != isEditable { textView.isEditable = isEditable }
         if textView.string != source {
             textView.string = source
         }

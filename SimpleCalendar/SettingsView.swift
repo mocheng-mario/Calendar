@@ -9,6 +9,7 @@ enum SettingsSection: Hashable {
 struct SettingsView: View {
     @ObservedObject var settings: CalendarSettings
     @ObservedObject var model: CalendarModel
+    let themePlayback: CalendarScenePlayback
     let openSchedule: () -> Void
     @State private var section: SettingsSection = .appearance
     @State private var scheduleSearch = ""
@@ -22,9 +23,11 @@ struct SettingsView: View {
 
     private static let clockDragPrefix = "simplecalendar-clock-field:"
 
-    init(settings: CalendarSettings, model: CalendarModel, openSchedule: @escaping () -> Void) {
+    init(settings: CalendarSettings, model: CalendarModel, themePlayback: CalendarScenePlayback,
+         openSchedule: @escaping () -> Void) {
         self.settings = settings
         self.model = model
+        self.themePlayback = themePlayback
         self.openSchedule = openSchedule
     }
 
@@ -36,7 +39,7 @@ struct SettingsView: View {
             appearance
                 .tabItem { Label("外观", systemImage: "macwindow") }
                 .tag(SettingsSection.appearance)
-            CalendarThemeEditor(settings: settings, model: model)
+            CalendarThemeEditor(settings: settings, model: model, playback: themePlayback, isSelected: section == .themes)
                 .tabItem { Label("主题", systemImage: "paintpalette") }
                 .tag(SettingsSection.themes)
             calendar
@@ -45,6 +48,9 @@ struct SettingsView: View {
             schedule
                 .tabItem { Label("日程", systemImage: "clock") }
                 .tag(SettingsSection.schedule)
+        }
+        .onChange(of: section) { selected in
+            if selected != .themes { themePlayback.release(.tabChanged) }
         }
         .frame(width: 736, height: 468)
         .padding(12)

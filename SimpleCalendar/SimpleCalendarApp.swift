@@ -41,6 +41,8 @@ private final class StatusBarController: NSObject, NSApplicationDelegate, NSPopo
     private let model = CalendarModel()
     private let settings = CalendarSettings()
     private let popover = NSPopover()
+    private let calendarPlayback = CalendarScenePlayback(host: .calendar)
+    private let settingsPlayback = CalendarScenePlayback(host: .settings)
     private var settingsWindow: NSWindow?
     private var scheduleWindow: NSWindow?
     private var scheduleEditorDay: Date?
@@ -57,6 +59,8 @@ private final class StatusBarController: NSObject, NSApplicationDelegate, NSPopo
         popover.delegate = self
         NotificationCenter.default.addObserver(self, selector: #selector(windowDidResignKey(_:)),
                                                name: NSWindow.didResignKeyNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(windowWillClose(_:)),
+                                               name: NSWindow.willCloseNotification, object: nil)
 
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         statusItem = item
@@ -91,10 +95,13 @@ private final class StatusBarController: NSObject, NSApplicationDelegate, NSPopo
     }
 
     func popoverDidClose(_ notification: Notification) {
+        calendarPlayback.setVisible(false)
         popover.contentViewController = nil
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        calendarPlayback.setVisible(false)
+        settingsPlayback.setVisible(false)
         NotificationCenter.default.removeObserver(self)
         clock?.invalidate()
         clock = nil
@@ -205,6 +212,7 @@ private final class StatusBarController: NSObject, NSApplicationDelegate, NSPopo
             activateApp()
             configurePopover(on: sender.window?.screen ?? NSScreen.main)
             popover.show(relativeTo: sender.bounds, of: sender, preferredEdge: .minY)
+            calendarPlayback.setVisible(popover.isShown)
             popover.contentViewController?.view.window?.makeKey()
         }
     }
@@ -212,7 +220,7 @@ private final class StatusBarController: NSObject, NSApplicationDelegate, NSPopo
     private func configurePopover(on screen: NSScreen?) {
         let available = screen.map { CGSize(width: $0.visibleFrame.width - 16, height: $0.visibleFrame.height - 24) }
         let view = CalendarPopoverView(
-            model: model, settings: settings, availableSize: available,
+            model: model, settings: settings, playback: calendarPlayback, availableSize: available,
             openSettings: { [weak self] in self?.showSettings() },
             openSchedule: { [weak self] day in self?.showScheduleEditor(for: day) },
             resize: { [weak self] size in
@@ -239,7 +247,7 @@ private final class StatusBarController: NSObject, NSApplicationDelegate, NSPopo
         if let settingsWindow {
             window = settingsWindow
         } else {
-            let view = SettingsView(settings: settings, model: model) { [weak self] in
+            let view = SettingsView(settings: settings, model: model, themePlayback: settingsPlayback) { [weak self] in
                 guard let self else { return }
                 self.showScheduleEditor(for: self.model.today, relativeTo: self.settingsWindow)
             }
@@ -253,6 +261,12 @@ private final class StatusBarController: NSObject, NSApplicationDelegate, NSPopo
         if !window.isVisible { center(window, in: screenFrame) }
         activateApp()
         window.makeKeyAndOrderFront(nil)
+        settingsPlayback.setVisible(window.isVisible)
+    }
+
+    @objc private func windowWillClose(_ notification: Notification) {
+        guard let window = notification.object as? NSWindow, window === settingsWindow else { return }
+        settingsPlayback.setVisible(false)
     }
 
     private func showScheduleEditor(for day: Date, relativeTo parent: NSWindow? = nil) {

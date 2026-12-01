@@ -6,8 +6,10 @@ import SwiftUI
 final class CalendarSettings: ObservableObject {
     private enum Key {
         static let theme = "themeColor"
-        static let customTheme = "customTheme"
-        static let themeScripts = "themeScripts"
+        static let customTheme = "nativeThemeV2"
+        static let themeScripts = "nativeThemeSourcesV2"
+        static let legacyCustomTheme = "customTheme"
+        static let legacyThemeScripts = "themeScripts"
         static let themeFolder = "themeFolder"
         static let popoverLayout = "popoverLayout"
         static let firstWeekday = "firstWeekday"
@@ -71,9 +73,8 @@ final class CalendarSettings: ObservableObject {
         cachedHolidays = cacheDirectory.map(HolidayCalendar.init(directory:)) ?? HolidayCalendar(documents: [])
         solarTerms = solarDirectory.map(SolarTerms.cached(in:)) ?? .bundled
         theme = defaults.string(forKey: Key.theme).flatMap(CalendarTheme.init(rawValue:)) ?? .amber
-        customTheme = defaults.data(forKey: Key.customTheme)
-            .flatMap { try? JSONDecoder().decode(CalendarCustomTheme.self, from: $0) }
-            .map { CalendarCustomTheme(source: $0.source, rules: $0.rules.withStableSchedulePainters) }
+        customTheme = defaults.string(forKey: Key.customTheme)
+            .flatMap { try? CalendarCustomTheme(source: $0) }
         themeScripts = defaults.data(forKey: Key.themeScripts)
             .flatMap { try? JSONDecoder().decode([CalendarThemeScript].self, from: $0) } ?? []
         themeFolder = defaults.string(forKey: Key.themeFolder).map { URL(fileURLWithPath: $0, isDirectory: true) }
@@ -102,15 +103,26 @@ final class CalendarSettings: ObservableObject {
     var isRefreshingDefaultHolidays: Bool { !refreshingDefaultYears.isEmpty }
 
     func applyCustomTheme(_ theme: CalendarCustomTheme, saving script: CalendarThemeScript? = nil) throws {
-        let data = try JSONEncoder().encode(theme)
         if let script { try saveThemeScript(script) }
-        defaults.set(data, forKey: Key.customTheme)
+        defaults.set(theme.source, forKey: Key.customTheme)
         customTheme = theme
     }
 
     func resetCustomTheme() {
         defaults.removeObject(forKey: Key.customTheme)
         customTheme = nil
+    }
+
+    func legacyThemeScripts() -> [CalendarThemeScript] {
+        struct AppliedTheme: Decodable { let source: String }
+        var scripts = defaults.data(forKey: Key.legacyThemeScripts)
+            .flatMap { try? JSONDecoder().decode([CalendarThemeScript].self, from: $0) } ?? []
+        if let data = defaults.data(forKey: Key.legacyCustomTheme),
+           let theme = try? JSONDecoder().decode(AppliedTheme.self, from: data),
+           !scripts.contains(where: { $0.source == theme.source }) {
+            scripts.append(CalendarThemeScript(name: "原有已应用主题", source: theme.source))
+        }
+        return scripts
     }
 
     func saveThemeScript(_ script: CalendarThemeScript) throws {

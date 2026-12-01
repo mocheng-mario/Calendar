@@ -21,13 +21,10 @@
 		AC1000000000000000000024 /* CalendarData in Resources */ = {isa = PBXBuildFile; fileRef = AC1000000000000000000020 /* CalendarData */; };
 		AC100000000000000000002F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = AC1000000000000000000030 /* Assets.xcassets */; };
 		AC1000000000000000000031 /* CalendarCustomTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC1000000000000000000032 /* CalendarCustomTheme.swift */; };
+		AC1000000000000000000041 /* CalendarThemeScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC1000000000000000000042 /* CalendarThemeScene.swift */; };
 		AC1000000000000000000033 /* CalendarThemeEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC1000000000000000000034 /* CalendarThemeEditor.swift */; };
-		AC1000000000000000000035 /* CalendarThemeCanvas.js in Resources */ = {isa = PBXBuildFile; fileRef = AC1000000000000000000036 /* CalendarThemeCanvas.js */; };
-		AC1000000000000000000037 /* CalendarDefaultTheme.js in Resources */ = {isa = PBXBuildFile; fileRef = AC1000000000000000000038 /* CalendarDefaultTheme.js */; };
-		AC1000000000000000000039 /* CalendarPrismTheme.js in Resources */ = {isa = PBXBuildFile; fileRef = AC100000000000000000003A /* CalendarPrismTheme.js */; };
-		AC100000000000000000003B /* CalendarWoodcutTheme.js in Resources */ = {isa = PBXBuildFile; fileRef = AC100000000000000000003C /* CalendarWoodcutTheme.js */; };
-		AC100000000000000000003D /* CalendarDioramaTheme.js in Resources */ = {isa = PBXBuildFile; fileRef = AC100000000000000000003E /* CalendarDioramaTheme.js */; };
-		AC100000000000000000003F /* CalendarTransitTheme.js in Resources */ = {isa = PBXBuildFile; fileRef = AC1000000000000000000040 /* CalendarTransitTheme.js */; };
+		AC1000000000000000000039 /* CalendarPrismTheme.json in Resources */ = {isa = PBXBuildFile; fileRef = AC100000000000000000003A /* CalendarPrismTheme.json */; };
+		AC100000000000000000003B /* CalendarWoodcutTheme.json in Resources */ = {isa = PBXBuildFile; fileRef = AC100000000000000000003C /* CalendarWoodcutTheme.json */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -45,13 +42,10 @@
 		AC1000000000000000000026 /* SimpleCalendarTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SimpleCalendarTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		AC1000000000000000000030 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = Assets.xcassets; path = "icons/SimpleCalendar-Mac-Assets/Assets.xcassets"; sourceTree = SOURCE_ROOT; };
 		AC1000000000000000000032 /* CalendarCustomTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarCustomTheme.swift; sourceTree = "<group>"; };
+		AC1000000000000000000042 /* CalendarThemeScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarThemeScene.swift; sourceTree = "<group>"; };
 		AC1000000000000000000034 /* CalendarThemeEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarThemeEditor.swift; sourceTree = "<group>"; };
-		AC1000000000000000000036 /* CalendarThemeCanvas.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = CalendarThemeCanvas.js; sourceTree = "<group>"; };
-		AC1000000000000000000038 /* CalendarDefaultTheme.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = CalendarDefaultTheme.js; sourceTree = "<group>"; };
-		AC100000000000000000003A /* CalendarPrismTheme.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = CalendarPrismTheme.js; path = Themes/CalendarPrismTheme.js; sourceTree = SOURCE_ROOT; };
-		AC100000000000000000003C /* CalendarWoodcutTheme.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = CalendarWoodcutTheme.js; path = Themes/CalendarWoodcutTheme.js; sourceTree = SOURCE_ROOT; };
-		AC100000000000000000003E /* CalendarDioramaTheme.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = CalendarDioramaTheme.js; path = Themes/CalendarDioramaTheme.js; sourceTree = SOURCE_ROOT; };
-		AC1000000000000000000040 /* CalendarTransitTheme.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = CalendarTransitTheme.js; path = Themes/CalendarTransitTheme.js; sourceTree = SOURCE_ROOT; };
+		AC100000000000000000003A /* CalendarPrismTheme.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; name = CalendarPrismTheme.json; path = Themes/CalendarPrismTheme.json; sourceTree = SOURCE_ROOT; };
+		AC100000000000000000003C /* CalendarWoodcutTheme.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; name = CalendarWoodcutTheme.json; path = Themes/CalendarWoodcutTheme.json; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -90,13 +84,10 @@
 				AC100000000000000000001C /* CalendarSources.swift */,
 				AC100000000000000000001D /* CalendarSettings.swift */,
 				AC1000000000000000000032 /* CalendarCustomTheme.swift */,
+				AC1000000000000000000042 /* CalendarThemeScene.swift */,
 				AC1000000000000000000034 /* CalendarThemeEditor.swift */,
-				AC1000000000000000000036 /* CalendarThemeCanvas.js */,
-				AC1000000000000000000038 /* CalendarDefaultTheme.js */,
-				AC100000000000000000003A /* CalendarPrismTheme.js */,
-				AC100000000000000000003C /* CalendarWoodcutTheme.js */,
-				AC100000000000000000003E /* CalendarDioramaTheme.js */,
-				AC1000000000000000000040 /* CalendarTransitTheme.js */,
+				AC100000000000000000003A /* CalendarPrismTheme.json */,
+				AC100000000000000000003C /* CalendarWoodcutTheme.json */,
 				AC100000000000000000001E /* SettingsView.swift */,
 				AC100000000000000000001F /* CalendarCountdownView.swift */,
 				AC1000000000000000000020 /* CalendarData */,
@@ -194,12 +185,8 @@
 			files = (
 				AC100000000000000000001B /* CalendarData in Resources */,
 				AC100000000000000000002F /* Assets.xcassets in Resources */,
-				AC1000000000000000000035 /* CalendarThemeCanvas.js in Resources */,
-				AC1000000000000000000037 /* CalendarDefaultTheme.js in Resources */,
-				AC1000000000000000000039 /* CalendarPrismTheme.js in Resources */,
-				AC100000000000000000003B /* CalendarWoodcutTheme.js in Resources */,
-				AC100000000000000000003D /* CalendarDioramaTheme.js in Resources */,
-				AC100000000000000000003F /* CalendarTransitTheme.js in Resources */,
+				AC1000000000000000000039 /* CalendarPrismTheme.json in Resources */,
+				AC100000000000000000003B /* CalendarWoodcutTheme.json in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -224,6 +211,7 @@
 				AC1000000000000000000017 /* CalendarSources.swift in Sources */,
 				AC1000000000000000000018 /* CalendarSettings.swift in Sources */,
 				AC1000000000000000000031 /* CalendarCustomTheme.swift in Sources */,
+				AC1000000000000000000041 /* CalendarThemeScene.swift in Sources */,
 				AC1000000000000000000033 /* CalendarThemeEditor.swift in Sources */,
 				AC1000000000000000000019 /* SettingsView.swift in Sources */,
 				AC100000000000000000001A /* CalendarCountdownView.swift in Sources */,
