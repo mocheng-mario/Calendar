@@ -30,14 +30,10 @@ struct CalendarThemeEditor: View {
     @State private var legacyExport: CalendarThemeScript?
     @State private var showingLegacyExporter = false
 
-    private static let bundledThemes = [
-        (resource: "CalendarPrismTheme", name: "四季流光"),
-        (resource: "CalendarWoodcutTheme", name: "四时版画")
-    ]
-
     private struct Preset: Identifiable {
         let id: URL
         let script: CalendarThemeScript
+        var bundledTheme: CalendarBundledTheme? = nil
     }
 
     private enum Selection: Hashable {
@@ -100,8 +96,8 @@ struct CalendarThemeEditor: View {
     }
 
     private var availableItems: [PreviewItem] {
-        guard let theme = previewTheme, theme.source == source else { return [] }
-        return previewItems(for: theme.rules(isDark: isDark))
+        let rules = previewTheme?.source == source ? previewTheme?.rules(isDark: isDark) : nil
+        return previewItems(for: rules)
     }
 
     private var previewRequest: PreviewRequest? {
@@ -461,7 +457,12 @@ struct CalendarThemeEditor: View {
                     }
                 }
                 .padding(7)
-                .background(.quaternary, in: RoundedRectangle(cornerRadius: 6))
+                .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 6))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 6)
+                        .strokeBorder(Color(nsColor: .separatorColor))
+                        .allowsHitTesting(false)
+                }
 
                 if query.isEmpty, categories.count > 1 {
                     Picker("预览分类", selection: $category) {
@@ -477,6 +478,7 @@ struct CalendarThemeEditor: View {
                             resultRow(item, showCategory: !query.isEmpty)
                         }
                     }
+                    .padding(.trailing, 9)
                 }
                 .id(query.isEmpty ? category.rawValue : "")
                 .frame(height: 214)
@@ -488,6 +490,7 @@ struct CalendarThemeEditor: View {
             }
             .padding(10)
             .frame(width: 252)
+            .background(Color(nsColor: NSColor.windowBackgroundColor.withAlphaComponent(1)))
             .onAppear { searchFocused = true }
         }
 
@@ -679,18 +682,18 @@ struct CalendarThemeEditor: View {
         }
     }
 
-    private func previewItems(for rules: CalendarThemeRules) -> [PreviewItem] {
-        let festivals = rules.festivals.keys.sorted().compactMap { id -> PreviewItem? in
-            guard let style = rules.festivals[id] else { return nil }
-            return PreviewItem(id: "festival." + id, name: CalendarThemeRules.festivalNames[id] ?? id,
-                               category: .festival, cell: style.cell, scene: style.scene, badge: style.badge)
+    private func previewItems(for rules: CalendarThemeRules?) -> [PreviewItem] {
+        let festivals = CalendarThemeRules.festivalNames.sorted { $0.key < $1.key }.map { id, name in
+            let style = rules?.festivals[id]
+            return PreviewItem(id: "festival." + id, name: name, category: .festival,
+                               cell: style?.cell, scene: style?.scene, badge: style?.badge)
         }
-        let solarTerms = CalendarThemeRules.solarTermsInDateOrder.compactMap { term -> PreviewItem? in
-            guard let style = rules.solarTerms[term.id] else { return nil }
+        let solarTerms = CalendarThemeRules.solarTermsInDateOrder.map { term in
+            let style = rules?.solarTerms[term.id]
             return PreviewItem(id: "solarTerm." + term.id, name: term.name, category: .solarTerm,
-                               cell: style.cell, scene: style.scene, badge: style.badge)
+                               cell: style?.cell, scene: style?.scene, badge: style?.badge)
         }
-        let schedules = rules.identifiedSchedules.enumerated().map { index, entry in
+        let schedules = (rules?.identifiedSchedules ?? []).enumerated().map { index, entry in
             let (key, rule) = entry
             let name: String
             if let id = rule.match.id {
@@ -744,7 +747,11 @@ struct CalendarThemeEditor: View {
                 rules["schedules"] = schedules
                 document[appearance] = rules
             }
-            let data = try JSONSerialization.data(withJSONObject: document, options: [.prettyPrinted, .sortedKeys])
+            var data = try JSONSerialization.data(withJSONObject: document, options: [.prettyPrinted, .sortedKeys])
+            if data.count > CalendarCustomTheme.maximumSourceBytes {
+                data = try JSONSerialization.data(withJSONObject: document, options: [.sortedKeys])
+            }
+            guard data.count <= CalendarCustomTheme.maximumSourceBytes else { throw ThemeFileError.tooLarge }
             draftSource.wrappedValue = String(decoding: data, as: UTF8.self)
         } catch {
             self.error = error.localizedDescription
@@ -782,10 +789,11 @@ struct CalendarThemeEditor: View {
     }
 
     private static func bundledPresets() -> [Preset] {
-        bundledThemes.compactMap { resource, name in
-            guard let url = Bundle.main.url(forResource: resource, withExtension: "json"),
+        CalendarBundledTheme.allCases.compactMap { theme in
+            guard let url = theme.url,
                   let source = try? readThemeSource(from: url) else { return nil }
-            return Preset(id: url.standardizedFileURL, script: CalendarThemeScript(name: name, source: source))
+            return Preset(id: url.standardizedFileURL, script: CalendarThemeScript(name: theme.title, source: source),
+                          bundledTheme: theme)
         }
     }
 
@@ -874,7 +882,7 @@ struct CalendarThemeEditor: View {
         guard let active = settings.customTheme else { return .system }
         if let existing = choice(for: active.source) { return existing }
         // 文件更新或移除后，仍保留实际使用中的脚本。
-        let script = CalendarThemeScript(name: "原有主题", source: active.source)
+        let script = CalendarThemeScript(name: active.name + "（已应用副本）", source: active.source)
         try settings.saveThemeScript(script)
         return .saved(script.id)
     }
@@ -902,13 +910,6 @@ struct CalendarThemeEditor: View {
             previewTheme = active
         } else if !editing, selectedScript != nil {
             prepare(apply: false)
-        }
-        if previewMode == .month, let theme = previewTheme {
-            let items = previewItems(for: theme.rules(isDark: isDark))
-            if !items.contains(where: { $0.id == previewID && $0.scene != nil }),
-               let item = items.first(where: { $0.scene != nil }) {
-                previewID = item.id
-            }
         }
     }
 
@@ -981,7 +982,8 @@ struct CalendarThemeEditor: View {
             } else {
                 script = nil
             }
-            try settings.applyCustomTheme(theme, saving: script)
+            let bundled = presets.first { $0.script.source == theme.source }?.bundledTheme
+            try settings.applyCustomTheme(theme, bundled: bundled, saving: script)
             drafts[selection] = nil
             if let next = existing ?? script.map({ .saved($0.id) }) { selection = next }
             status = "主题已应用。"

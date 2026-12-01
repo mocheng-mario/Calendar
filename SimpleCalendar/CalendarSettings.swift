@@ -7,6 +7,7 @@ final class CalendarSettings: ObservableObject {
     private enum Key {
         static let theme = "themeColor"
         static let customTheme = "nativeThemeV2"
+        static let bundledTheme = "nativeBundledThemeV2"
         static let themeScripts = "nativeThemeSourcesV2"
         static let legacyCustomTheme = "customTheme"
         static let legacyThemeScripts = "themeScripts"
@@ -73,10 +74,15 @@ final class CalendarSettings: ObservableObject {
         cachedHolidays = cacheDirectory.map(HolidayCalendar.init(directory:)) ?? HolidayCalendar(documents: [])
         solarTerms = solarDirectory.map(SolarTerms.cached(in:)) ?? .bundled
         theme = defaults.string(forKey: Key.theme).flatMap(CalendarTheme.init(rawValue:)) ?? .amber
-        customTheme = defaults.string(forKey: Key.customTheme)
-            .flatMap { try? CalendarCustomTheme(source: $0) }
-        themeScripts = defaults.data(forKey: Key.themeScripts)
+        let activeTheme = Self.loadCustomTheme(from: defaults)
+        customTheme = activeTheme
+        let savedThemes = defaults.data(forKey: Key.themeScripts)
             .flatMap { try? JSONDecoder().decode([CalendarThemeScript].self, from: $0) } ?? []
+        themeScripts = savedThemes.filter { script in
+            guard script.name == "原有主题", script.source != activeTheme?.source else { return true }
+            let fingerprint = CalendarBundledTheme.fingerprint(of: script.source)
+            return CalendarBundledTheme.matchingPreviousFingerprint(fingerprint) == nil
+        }
         themeFolder = defaults.string(forKey: Key.themeFolder).map { URL(fileURLWithPath: $0, isDirectory: true) }
         popoverLayout = defaults.data(forKey: Key.popoverLayout)
             .flatMap { try? JSONDecoder().decode(CalendarPopoverLayout.self, from: $0) }?.clamped ?? CalendarPopoverLayout()
@@ -102,13 +108,53 @@ final class CalendarSettings: ObservableObject {
     var defaultHolidays: HolidayCalendar { HolidayCalendar.bundled.replacingYears(with: cachedHolidays) }
     var isRefreshingDefaultHolidays: Bool { !refreshingDefaultYears.isEmpty }
 
-    func applyCustomTheme(_ theme: CalendarCustomTheme, saving script: CalendarThemeScript? = nil) throws {
+    private static func loadCustomTheme(from defaults: UserDefaults) -> CalendarCustomTheme? {
+        guard let savedSource = defaults.string(forKey: Key.customTheme) else { return nil }
+        let fingerprint = CalendarBundledTheme.fingerprint(of: savedSource)
+        let marker = defaults.dictionary(forKey: Key.bundledTheme)
+        // An earlier app build can replace the saved source without knowing about this marker.
+        let storedPreset = (marker?["fingerprint"] as? String) == fingerprint
+            ? (marker?["resource"] as? String).flatMap(CalendarBundledTheme.init(rawValue:)) : nil
+        if storedPreset == nil, defaults.object(forKey: Key.bundledTheme) != nil {
+            defaults.removeObject(forKey: Key.bundledTheme)
+        }
+        if let preset = storedPreset ?? CalendarBundledTheme.matchingPreviousFingerprint(fingerprint),
+           let source = preset.source, let theme = try? CalendarCustomTheme(source: source) {
+            let updatedFingerprint = CalendarBundledTheme.fingerprint(of: source)
+            if fingerprint != updatedFingerprint { defaults.set(source, forKey: Key.customTheme) }
+            if storedPreset == nil || fingerprint != updatedFingerprint {
+                storeBundledTheme(preset, fingerprint: updatedFingerprint, in: defaults)
+            }
+            return theme
+        }
+
+        guard let theme = try? CalendarCustomTheme(source: savedSource) else { return nil }
+        if let preset = CalendarBundledTheme.allCases.first(where: {
+            guard $0.title == theme.name, let source = $0.source else { return false }
+            return CalendarBundledTheme.fingerprint(of: source) == fingerprint
+        }) {
+            storeBundledTheme(preset, fingerprint: fingerprint, in: defaults)
+        }
+        return theme
+    }
+
+    private static func storeBundledTheme(_ preset: CalendarBundledTheme, fingerprint: String, in defaults: UserDefaults) {
+        defaults.set(["resource": preset.rawValue, "fingerprint": fingerprint], forKey: Key.bundledTheme)
+    }
+
+    func applyCustomTheme(_ theme: CalendarCustomTheme, bundled: CalendarBundledTheme?,
+                          saving script: CalendarThemeScript? = nil) throws {
         if let script { try saveThemeScript(script) }
+        defaults.removeObject(forKey: Key.bundledTheme)
         defaults.set(theme.source, forKey: Key.customTheme)
+        if let bundled {
+            Self.storeBundledTheme(bundled, fingerprint: CalendarBundledTheme.fingerprint(of: theme.source), in: defaults)
+        }
         customTheme = theme
     }
 
     func resetCustomTheme() {
+        defaults.removeObject(forKey: Key.bundledTheme)
         defaults.removeObject(forKey: Key.customTheme)
         customTheme = nil
     }

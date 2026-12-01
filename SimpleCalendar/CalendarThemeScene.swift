@@ -17,11 +17,28 @@ struct CalendarThemeScene: Decodable, Equatable {
     }
 
     struct Layer: Decodable, Equatable {
-        enum Kind: String, Decodable { case gradient, fireworks, windowFlower }
+        enum Kind: String, Decodable {
+            case gradient, fireworks, windowFlower, woodcut
+            case lanterns, floatingLanterns, dragonBoat, moon, sun, banners
+            case rain, dew, sprouts, blossoms, wheat, waves, leaves, snow, aurora
+        }
         let type: Kind
         let colors: [String]
         let startMs: Int?
         let count: Int?
+        let motif: CalendarWoodcutArtwork.Motif?
+
+        private enum CodingKeys: String, CodingKey { case type, colors, startMs, count, motif }
+
+        init(from decoder: Decoder) throws {
+            let values = try decoder.container(keyedBy: CodingKeys.self)
+            let kind = try values.decode(Kind.self, forKey: .type)
+            type = kind
+            colors = try values.decode([String].self, forKey: .colors)
+            startMs = try values.decodeIfPresent(Int.self, forKey: .startMs)
+            count = try values.decodeIfPresent(Int.self, forKey: .count)
+            motif = kind == .woodcut ? try values.decode(CalendarWoodcutArtwork.Motif.self, forKey: .motif) : nil
+        }
     }
 
     struct Cue: Decodable, Equatable {
@@ -59,9 +76,17 @@ struct CalendarThemeScene: Decodable, Equatable {
                 countRange = 1...96
             case .windowFlower:
                 countRange = 4...16
+            case .woodcut:
+                countRange = 1...28
+            case .lanterns, .floatingLanterns, .waves, .banners, .aurora:
+                countRange = 1...10
+            case .dragonBoat:
+                countRange = 1...6
+            case .moon, .sun, .rain, .dew, .sprouts, .blossoms, .wheat, .leaves, .snow:
+                countRange = 1...40
             }
-            let maximumColors = layer.type == .windowFlower ? 3 : 6
-            guard (2...maximumColors).contains(layer.colors.count),
+            let colorRange = layer.type == .woodcut ? 3...3 : (layer.type == .windowFlower ? 2...3 : 2...6)
+            guard colorRange.contains(layer.colors.count),
                   (0..<durationMs).contains(layer.startMs ?? 0),
                   (layer.count.map { countRange.contains($0) } ?? true) else {
                 throw CalendarThemeError.invalid("\(layerPath) 的颜色数量、起始时间或图形数量无效。")
@@ -228,6 +253,15 @@ struct CalendarThemeSceneView: View {
                 case .windowFlower:
                     let progress = min(1, localTime / max(0.1, (duration - start) * 0.78))
                     Self.windowFlower(in: context, size: size, progress: progress, colors: colors, count: layer.count ?? 8)
+                case .woodcut:
+                    guard let motif = layer.motif else { continue }
+                    let progress = CGFloat(min(1, localTime / (duration - start)))
+                    CalendarWoodcutArtwork.draw(motif, in: context, size: size, colors: colors,
+                                                progress: progress, count: layer.count ?? 10)
+                default:
+                    let fraction = min(1, localTime / (duration - start))
+                    let progress = CGFloat(1 - pow(1 - fraction, 2))
+                    Self.drawPrismLayer(layer, in: context, size: size, progress: progress, colors: colors)
                 }
             }
         }
@@ -308,6 +342,296 @@ struct CalendarThemeSceneView: View {
             }
             context.stroke(circle(at: center, radius: base * 0.13), with: .color(trim.opacity(spread)), lineWidth: 1.4)
         }
+    }
+
+    private static func drawPrismLayer(_ layer: CalendarThemeScene.Layer, in context: GraphicsContext,
+                                       size: CGSize, progress: CGFloat, colors: [Color]) {
+        guard let primary = colors.first, let highlight = colors.last, size.width > 0, size.height > 0 else { return }
+        switch layer.type {
+        case .lanterns, .floatingLanterns:
+            lanterns(in: context, size: size, progress: progress, colors: colors,
+                     count: layer.count ?? 6, floating: layer.type == .floatingLanterns)
+        case .moon, .sun:
+            celestialDisk(in: context, size: size, progress: progress, primary: primary, highlight: highlight,
+                          count: layer.count ?? 10, isMoon: layer.type == .moon)
+        case .sprouts, .blossoms, .wheat:
+            garden(layer.type, in: context, size: size, progress: progress, colors: colors, count: layer.count ?? 9)
+        case .rain, .dew, .leaves, .snow:
+            driftingMotifs(layer.type, in: context, size: size, progress: progress,
+                           colors: colors, count: layer.count ?? 16)
+        case .waves, .aurora, .banners:
+            lightBands(layer.type, in: context, size: size, progress: progress, colors: colors, count: layer.count ?? 4)
+        case .dragonBoat:
+            dragonBoat(in: context, size: size, progress: progress, primary: primary, highlight: highlight,
+                       oars: layer.count ?? 4)
+        case .gradient, .fireworks, .windowFlower, .woodcut:
+            break
+        }
+    }
+
+    private static func lanterns(in context: GraphicsContext, size: CGSize, progress: CGFloat,
+                                 colors: [Color], count: Int, floating: Bool) {
+        let unit = min(size.width, size.height)
+        for index in 0..<count {
+            let offset = CGFloat(index) / CGFloat(count)
+            let rise = max(0, (progress - 0.34 * offset) / (1 - 0.34 * offset))
+            let radius = unit * (0.038 + CGFloat(index % 3) * 0.008)
+            let x = size.width * (0.10 + 0.8 * (CGFloat(index) + 0.5) / CGFloat(count))
+            let rest = CGFloat((index * 7) % 11) / 10
+            let y = floating
+                ? size.height * (1.04 - rise * (0.32 + 0.49 * rest))
+                : size.height * (0.10 + rise * (0.13 + 0.31 * rest))
+            let center = CGPoint(x: x, y: y)
+            let ink = colors[index % colors.count]
+            let light = colors[colors.count - 1]
+            context.fill(circle(at: center, radius: radius * 2.4),
+                         with: .radialGradient(Gradient(colors: [ink.opacity(0.36 * rise), .clear]),
+                                               center: center, startRadius: 0, endRadius: radius * 2.4))
+
+            let frame = CGRect(x: x - radius, y: y - radius * 0.82, width: radius * 2, height: radius * 1.64)
+            let shell = floating ? Path(roundedRect: frame, cornerRadius: radius * 0.28) : Path(ellipseIn: frame)
+            context.fill(shell, with: .linearGradient(Gradient(colors: [light.opacity(0.48 * rise), ink.opacity(0.34 * rise)]),
+                                                       startPoint: CGPoint(x: x, y: frame.maxY), endPoint: CGPoint(x: x, y: frame.minY)))
+            var seams = Path()
+            if !floating {
+                seams.move(to: CGPoint(x: x, y: size.height * 0.095))
+                seams.addLine(to: CGPoint(x: x, y: frame.minY))
+                seams.move(to: CGPoint(x: x, y: frame.maxY))
+                seams.addLine(to: CGPoint(x: x, y: frame.maxY + radius * 0.65))
+            }
+            seams.addEllipse(in: frame.insetBy(dx: radius * 0.55, dy: 0))
+            context.stroke(shell, with: .color(light.opacity(0.58 * rise)), lineWidth: 1)
+            context.stroke(seams, with: .color(light.opacity(0.38 * rise)), lineWidth: 0.85)
+        }
+    }
+
+    private static func celestialDisk(in context: GraphicsContext, size: CGSize, progress: CGFloat, primary: Color,
+                                      highlight: Color, count: Int, isMoon: Bool) {
+        let unit = min(size.width, size.height)
+        let radius = unit * (isMoon ? 0.17 : 0.13)
+        let center = CGPoint(x: size.width * (isMoon ? 0.76 : 0.25),
+                             y: size.height * (0.64 - 0.30 * progress))
+        context.fill(circle(at: center, radius: radius * 2.25),
+                     with: .radialGradient(Gradient(colors: [primary.opacity(0.32 * progress), .clear]),
+                                           center: center, startRadius: radius * 0.4, endRadius: radius * 2.25))
+        let disk = circle(at: center, radius: radius)
+        context.fill(disk, with: .radialGradient(Gradient(colors: [highlight.opacity(0.28 * progress), primary.opacity(0.12 * progress)]),
+                                                 center: CGPoint(x: center.x - radius * 0.26, y: center.y - radius * 0.22),
+                                                 startRadius: 0, endRadius: radius * 1.35))
+        context.stroke(disk, with: .color(highlight.opacity(0.68 * progress)), lineWidth: 1.2)
+
+        for index in 0..<count {
+            let angle = CGFloat(index) * 2 * .pi / CGFloat(count) + (1 - progress) * 0.65
+            let orbit = radius * (1.28 + CGFloat(index % 3) * 0.27)
+            let point = CGPoint(x: center.x + cos(angle) * orbit, y: center.y + sin(angle) * orbit * (isMoon ? 0.88 : 1))
+            var accent = Path()
+            if isMoon {
+                let twinkle = unit * (0.003 + CGFloat(index % 3) * 0.0017)
+                accent.move(to: CGPoint(x: point.x - twinkle, y: point.y))
+                accent.addLine(to: CGPoint(x: point.x + twinkle, y: point.y))
+                accent.move(to: CGPoint(x: point.x, y: point.y - twinkle * 1.6))
+                accent.addLine(to: CGPoint(x: point.x, y: point.y + twinkle * 1.6))
+            } else {
+                accent.move(to: point)
+                accent.addLine(to: CGPoint(x: point.x + cos(angle) * radius * 0.31, y: point.y + sin(angle) * radius * 0.31))
+            }
+            context.stroke(accent, with: .color(highlight.opacity(0.55 * progress)),
+                           style: StrokeStyle(lineWidth: isMoon ? 1 : 1.5, lineCap: .round))
+        }
+    }
+
+    private static func garden(_ kind: CalendarThemeScene.Layer.Kind, in context: GraphicsContext, size: CGSize,
+                               progress: CGFloat, colors: [Color], count: Int) {
+        let unit = min(size.width, size.height)
+        let spacing = size.width * 0.87 / CGFloat(count)
+        for index in 0..<count {
+            let delay = CGFloat(index % 5) * 0.075
+            let growth = max(0, (progress - delay) / (1 - delay))
+            let x = size.width * 0.065 + spacing * (CGFloat(index) + 0.5)
+            let edge = abs(x / size.width - 0.5)
+            let base = CGPoint(x: x, y: size.height * 1.015)
+            let height = unit * (0.10 + edge * 0.45 + CGFloat((index * 3) % 7) * 0.021) * growth
+            let lean = spacing * (index.isMultiple(of: 2) ? 0.38 : -0.33) * growth
+            let top = CGPoint(x: x + lean, y: base.y - height)
+            let ink = colors[index % colors.count]
+            var stem = Path()
+            stem.move(to: base)
+            stem.addQuadCurve(to: top, control: CGPoint(x: x - lean, y: base.y - height * 0.55))
+            context.stroke(stem, with: .color(ink.opacity(0.47 * growth)),
+                           style: StrokeStyle(lineWidth: 1.35, lineCap: .round))
+
+            if kind == .blossoms {
+                let radius = unit * (0.018 + CGFloat(index % 3) * 0.005) * growth
+                for petal in 0..<5 {
+                    let angle = CGFloat(petal) * 2 * .pi / 5
+                    let center = CGPoint(x: top.x + cos(angle) * radius, y: top.y + sin(angle) * radius)
+                    context.fill(circle(at: center, radius: radius * 0.8), with: .color(ink.opacity(0.29 * growth)))
+                }
+                context.fill(circle(at: top, radius: radius * 0.53), with: .color(colors[colors.count - 1].opacity(0.64 * growth)))
+            } else {
+                let isWheat = kind == .wheat
+                for pair in 0..<(isWheat ? 4 : 2) {
+                    let baseY = top.y + height * (isWheat ? 0.09 + CGFloat(pair) * 0.09 : 0.16 + CGFloat(pair) * 0.30)
+                    let length = min(spacing * 0.65, unit * 0.082) * growth * (isWheat ? 0.65 : 1)
+                    let center = CGPoint(x: x + lean * 0.6, y: baseY)
+                    for direction in [-1, 1] {
+                        let tip = CGPoint(x: center.x + CGFloat(direction) * length, y: baseY - length * 0.65)
+                        context.fill(leaf(from: center, to: tip, width: length * 0.29), with: .color(ink.opacity(0.59 * growth)))
+                    }
+                }
+            }
+        }
+    }
+
+    private static func driftingMotifs(_ kind: CalendarThemeScene.Layer.Kind, in context: GraphicsContext, size: CGSize,
+                                       progress: CGFloat, colors: [Color], count: Int) {
+        let unit = min(size.width, size.height)
+        for index in 0..<count {
+            let offset = CGFloat((index * 37 + 11) % 101) / 100
+            let lane = CGFloat((index * 23 + 3) % 97) / 96
+            let variation = CGFloat((index * 13) % 17) / 16
+            let x = size.width * (0.04 + 0.92 * offset)
+            let travel: CGFloat = kind == .rain ? 0.35 : 0.23
+            let landing = size.height * (0.16 + 0.77 * lane)
+            let point = CGPoint(x: x - unit * travel * (1 - progress) * 0.35,
+                                y: landing - unit * travel * (1 - progress))
+            let ink = colors[index % colors.count]
+            let opacity = (0.30 + 0.24 * variation) * progress
+            let radius = unit * (0.007 + 0.010 * variation)
+
+            switch kind {
+            case .rain:
+                let drift = unit * (0.021 + 0.040 * variation)
+                var drop = Path()
+                drop.move(to: CGPoint(x: point.x - drift * 0.28, y: point.y - drift))
+                drop.addLine(to: point)
+                context.stroke(drop, with: .color(ink.opacity(opacity)),
+                               style: StrokeStyle(lineWidth: 0.8 + variation * 0.95, lineCap: .round))
+                if index.isMultiple(of: 3), lane > 0.65 {
+                    let ripple = Path(ellipseIn: CGRect(x: x - radius * 1.7, y: landing,
+                                                         width: radius * 3.4, height: radius * 0.8))
+                    context.stroke(ripple, with: .color(ink.opacity(0.34 * progress)), lineWidth: 1)
+                }
+            case .dew:
+                let drop = circle(at: point, radius: radius)
+                context.fill(drop, with: .color(ink.opacity(opacity * 0.45)))
+                context.stroke(drop, with: .color(ink.opacity(opacity)), lineWidth: 0.9)
+                let gleam = CGPoint(x: point.x - radius * 0.29, y: point.y - radius * 0.32)
+                context.fill(circle(at: gleam, radius: radius * 0.26), with: .color(ink.opacity(opacity)))
+            case .snow:
+                var crystal = Path()
+                for spoke in 0..<3 {
+                    let angle = CGFloat(spoke) * .pi / 3 + variation
+                    let dx = cos(angle) * radius
+                    let dy = sin(angle) * radius
+                    crystal.move(to: CGPoint(x: point.x - dx, y: point.y - dy))
+                    crystal.addLine(to: CGPoint(x: point.x + dx, y: point.y + dy))
+                }
+                context.stroke(crystal, with: .color(ink.opacity(opacity)),
+                               style: StrokeStyle(lineWidth: 0.7 + variation * 0.75, lineCap: .round))
+            case .leaves:
+                let length = radius * 2.3
+                let angle = variation * 4 + (1 - progress) * .pi
+                let tip = CGPoint(x: point.x + cos(angle) * length, y: point.y + sin(angle) * length)
+                context.fill(leaf(from: point, to: tip, width: length * 0.36), with: .color(ink.opacity(opacity)))
+                var vein = Path()
+                vein.move(to: point)
+                vein.addLine(to: tip)
+                context.stroke(vein, with: .color(ink.opacity(opacity * 0.78)), lineWidth: 0.8)
+            default:
+                break
+            }
+        }
+    }
+
+    private static func lightBands(_ kind: CalendarThemeScene.Layer.Kind, in context: GraphicsContext, size: CGSize,
+                                   progress: CGFloat, colors: [Color], count: Int) {
+        let unit = min(size.width, size.height)
+        for index in 0..<count {
+            let fraction = CGFloat(index) / CGFloat(count)
+            let y: CGFloat
+            let dip: CGFloat
+            let width: CGFloat
+            switch kind {
+            case .banners:
+                y = size.height * (0.09 + 0.15 * fraction)
+                dip = size.height * (0.29 + 0.07 * fraction)
+                width = unit * 0.033
+            case .aurora:
+                y = size.height * (0.21 + 0.21 * fraction)
+                dip = size.height * 0.17
+                width = unit * 0.065
+            default:
+                y = size.height * (0.74 + 0.24 * fraction)
+                dip = size.height * 0.12
+                width = unit * 0.013
+            }
+            let height = dip * (0.3 + 0.7 * progress)
+            let ink = colors[index % colors.count]
+            let start = CGPoint(x: 0, y: y)
+            let end = CGPoint(x: size.width, y: y + height * 0.20)
+            var line = Path()
+            line.move(to: start)
+            line.addCurve(to: end, control1: CGPoint(x: size.width * 0.31, y: y + height),
+                          control2: CGPoint(x: size.width * 0.66, y: y - height * 0.78))
+            let gradient = Gradient(colors: [ink.opacity(0.12 * progress), ink.opacity(0.45 * progress),
+                                             colors[colors.count - 1].opacity(0.30 * progress)])
+            context.stroke(line, with: .linearGradient(gradient, startPoint: start, endPoint: end),
+                           style: StrokeStyle(lineWidth: max(1, width * (1 - 0.56 * fraction)), lineCap: .round))
+            context.stroke(line, with: .color(ink.opacity(0.40 * progress)), lineWidth: 0.85)
+        }
+    }
+
+    private static func dragonBoat(in context: GraphicsContext, size: CGSize, progress: CGFloat, primary: Color,
+                                   highlight: Color, oars: Int) {
+        let unit = min(size.width, size.height)
+        let center = CGPoint(x: size.width * (0.18 + 0.47 * progress), y: size.height * 0.72)
+        func point(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+            CGPoint(x: center.x + x * unit, y: center.y + y * unit)
+        }
+        var hull = Path()
+        hull.move(to: point(-0.24, -0.04))
+        hull.addQuadCurve(to: point(0.16, -0.025), control: point(-0.05, 0.015))
+        hull.addQuadCurve(to: point(0.207, -0.105), control: point(0.204, -0.052))
+        hull.addLine(to: point(0.194, -0.145))
+        hull.addLine(to: point(0.232, -0.126))
+        hull.addQuadCurve(to: point(0.285, -0.09), control: point(0.274, -0.128))
+        hull.addLine(to: point(0.243, -0.069))
+        hull.addQuadCurve(to: point(0.158, 0.074), control: point(0.223, 0.045))
+        hull.addQuadCurve(to: point(-0.24, -0.04), control: point(-0.116, 0.103))
+        hull.closeSubpath()
+        context.fill(hull, with: .linearGradient(Gradient(colors: [highlight.opacity(0.34 * progress), primary.opacity(0.54 * progress)]),
+                                                 startPoint: point(0, -0.13), endPoint: point(0, 0.08)))
+        context.stroke(hull, with: .color(highlight.opacity(0.77 * progress)), lineWidth: 1.35)
+        context.fill(circle(at: point(0.244, -0.109), radius: unit * 0.005), with: .color(highlight.opacity(0.8 * progress)))
+        for index in 0..<oars {
+            let x = -0.13 + 0.27 * CGFloat(index) / CGFloat(oars)
+            let sweep = -0.048 - sin(progress * 2 * .pi + CGFloat(index) * 0.34) * 0.041
+            var oar = Path()
+            oar.move(to: point(x, -0.038))
+            oar.addLine(to: point(x + sweep, 0.113))
+            context.stroke(oar, with: .color(highlight.opacity(0.62 * progress)),
+                           style: StrokeStyle(lineWidth: 1.25, lineCap: .round))
+        }
+        var wake = Path()
+        wake.move(to: point(-0.40, 0.076))
+        wake.addQuadCurve(to: point(-0.045, 0.073), control: point(-0.226, 0.124))
+        context.stroke(wake, with: .color(highlight.opacity(0.44 * progress)), lineWidth: 1.25)
+    }
+
+    private static func leaf(from start: CGPoint, to end: CGPoint, width: CGFloat) -> Path {
+        let dx = end.x - start.x
+        let dy = end.y - start.y
+        let length = max(1, hypot(dx, dy))
+        let middle = CGPoint(x: start.x + dx * 0.47, y: start.y + dy * 0.47)
+        let offsetX = -dy / length * width
+        let offsetY = dx / length * width
+        var leaf = Path()
+        leaf.move(to: start)
+        leaf.addQuadCurve(to: end, control: CGPoint(x: middle.x + offsetX, y: middle.y + offsetY))
+        leaf.addQuadCurve(to: start, control: CGPoint(x: middle.x - offsetX, y: middle.y - offsetY))
+        leaf.closeSubpath()
+        return leaf
     }
 
     private static func circle(at point: CGPoint, radius: CGFloat) -> Path {

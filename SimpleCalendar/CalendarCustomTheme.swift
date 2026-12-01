@@ -1,4 +1,5 @@
 import AppKit
+import CryptoKit
 import SwiftUI
 
 struct CalendarThemeScript: Codable, Identifiable {
@@ -10,6 +11,35 @@ struct CalendarThemeScript: Codable, Identifiable {
         self.id = id
         self.name = name
         self.source = source
+    }
+}
+
+enum CalendarBundledTheme: String, CaseIterable {
+    case prism = "CalendarPrismTheme"
+    case woodcut = "CalendarWoodcutTheme"
+
+    var title: String {
+        switch self {
+        case .prism: return "四季流光"
+        case .woodcut: return "四时版画"
+        }
+    }
+
+    var url: URL? { Bundle.main.url(forResource: rawValue, withExtension: "json") }
+
+    var source: String? { url.flatMap { try? String(contentsOf: $0, encoding: .utf8) } }
+
+    static func fingerprint(of source: String) -> String {
+        SHA256.hash(data: Data(source.utf8)).map { String(format: "%02x", $0) }.joined()
+    }
+
+    static func matchingPreviousFingerprint(_ fingerprint: String) -> Self? {
+        // Only upgrade exact copies of the bundled v2 presets that were saved without a resource ID.
+        switch fingerprint {
+        case "df902ba7fcaa71edcb4ea626adf069d391415f8b488eb9b63a76f9b855eb85b4": return .prism
+        case "58b6f9288cccee05b22cfd35ca6dc86a34123e19189ecb9d4dbdde9c318d9f93": return .woodcut
+        default: return nil
+        }
     }
 }
 

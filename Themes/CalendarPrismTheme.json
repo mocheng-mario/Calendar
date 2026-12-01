@@ -3,7 +3,22 @@
   "name": "四季流光",
   "light": {
     "festivals": {
-      "newYearsDay": {"cell": {"background": "#F8F1FF", "numberColor": "#663381", "subtitleColor": "#663381", "symbol": "sparkles"}, "badge": {"color": "#663381", "icon": "sparkles"}},
+      "newYearsDay": {"cell": {"background": "#F8F1FF", "numberColor": "#663381", "subtitleColor": "#663381", "symbol": "sparkles"}, "badge": {"color": "#663381", "icon": "sparkles"},
+        "scene": {
+          "durationMs": 1800, "end": "hold",
+          "palette": {
+            "dayNumber":"#FFF3FF", "daySubtitle":"#F3DDFB", "weekendNumber":"#FFDB9D",
+            "monthTitle":"#FFDB9D", "buttonForeground":"#FFF3FF",
+            "buttonBackground":"#482A65", "toolbarBackground":"#241540", "accent":"#FFD584"
+          },
+          "layers": [
+            {"type":"gradient","colors":["#23143D","#3B235B","#533262"]},
+            {"type":"aurora","colors":["#AC8AFF","#EA69C6","#FFD584"],"startMs":60,"count":3},
+            {"type":"fireworks","colors":["#AC8AFF","#EA69C6","#FFD584"],"startMs":260,"count":42}
+          ],
+          "cues": [{"atMs":410,"target":"monthTitle","effect":"glow"},{"atMs":620,"target":"selectedDate","effect":"pulse"},{"atMs":820,"target":"buttons","effect":"glow"}]
+        }
+      },
       "springFestival": {
         "cell": {
           "background": "#FFF2F0",
@@ -69,44 +84,511 @@
           ]
         }
       },
-      "springFestivalEve": {"cell": {"background": "#FFF2F0", "numberColor": "#8F2936", "subtitleColor": "#8F2936", "symbol": "flame.fill"}, "badge": {"color": "#8F2936", "icon": "flame.fill"}},
-      "lanternFestival": {"cell": {"background": "#FFF6E9", "numberColor": "#793D18", "subtitleColor": "#793D18", "symbol": "sparkles"}, "badge": {"color": "#793D18", "icon": "sparkles"}},
-      "qingming": {"cell": {"background": "#EDFCF7", "numberColor": "#115B48", "subtitleColor": "#115B48", "symbol": "cloud.rain"}, "badge": {"color": "#115B48", "icon": "cloud.rain"}},
-      "laborDay": {"cell": {"background": "#EDFCF7", "numberColor": "#115B48", "subtitleColor": "#115B48", "symbol": "leaf.fill"}, "badge": {"color": "#115B48", "icon": "leaf.fill"}},
-      "dragonBoatFestival": {"cell": {"background": "#EDFCF7", "numberColor": "#115B48", "subtitleColor": "#115B48", "symbol": "leaf.fill"}, "badge": {"color": "#115B48", "icon": "leaf.fill"}},
-      "midAutumnFestival": {"cell": {"background": "#F8F1FF", "numberColor": "#663381", "subtitleColor": "#663381", "symbol": "moon.stars.fill"}, "badge": {"color": "#663381", "icon": "moon.stars.fill"}},
-      "nationalDay": {"cell": {"background": "#FFF2F0", "numberColor": "#8F2936", "subtitleColor": "#8F2936", "symbol": "flag.fill"}, "badge": {"color": "#8F2936", "icon": "flag.fill"}}
+      "springFestivalEve": {"cell": {"background": "#FFF2F0", "numberColor": "#8F2936", "subtitleColor": "#8F2936", "symbol": "flame.fill"}, "badge": {"color": "#8F2936", "icon": "flame.fill"},
+        "scene": {
+          "durationMs": 1700, "end": "hold",
+          "palette": {
+            "dayNumber":"#FFF5EA", "daySubtitle":"#FFE2E5", "weekendNumber":"#FFD78B",
+            "monthTitle":"#FFD78B", "buttonForeground":"#FFF5EA",
+            "buttonBackground":"#632238", "toolbarBackground":"#351327", "accent":"#FFD585"
+          },
+          "layers": [
+            {"type":"gradient","colors":["#391529","#571D34","#6A2933"]},
+            {"type":"lanterns","colors":["#FB6379","#C8479D","#FFD585"],"startMs":90,"count":6}
+          ],
+          "cues": [{"atMs":300,"target":"monthTitle","effect":"glow"},{"atMs":510,"target":"selectedDate","effect":"pulse"}]
+        }
+      },
+      "lanternFestival": {"cell": {"background": "#FFF6E9", "numberColor": "#793D18", "subtitleColor": "#793D18", "symbol": "sparkles"}, "badge": {"color": "#793D18", "icon": "sparkles"},
+        "scene": {
+          "durationMs": 1870, "end": "hold",
+          "palette": {
+            "dayNumber":"#FFF5E9", "daySubtitle":"#FBE3D8", "weekendNumber":"#FFE19D",
+            "monthTitle":"#FFE19D", "buttonForeground":"#FFF5E9",
+            "buttonBackground":"#5D3643", "toolbarBackground":"#35213A", "accent":"#FFE0A0"
+          },
+          "layers": [
+            {"type":"gradient","colors":["#332032","#533048","#6B3B39"]},
+            {"type":"waves","colors":["#FF915E","#EA558C"],"startMs":90,"count":3},
+            {"type":"floatingLanterns","colors":["#FF915E","#EA558C","#FFE0A0"],"startMs":170,"count":8}
+          ],
+          "cues": [{"atMs":320,"target":"monthTitle","effect":"glow"},{"atMs":530,"target":"selectedDate","effect":"pulse"},{"atMs":730,"target":"buttons","effect":"glow"}]
+        }
+      },
+      "qingming": {"cell": {"background": "#EDFCF7", "numberColor": "#115B48", "subtitleColor": "#115B48", "symbol": "cloud.rain"}, "badge": {"color": "#115B48", "icon": "cloud.rain"},
+        "scene": {
+          "durationMs": 1600, "end": "hold",
+          "palette": {
+            "dayNumber":"#F0FFF7", "daySubtitle":"#D9F5EC", "weekendNumber":"#E6FFBC",
+            "monthTitle":"#E6FFBC", "buttonForeground":"#F0FFF7",
+            "buttonBackground":"#205150", "toolbarBackground":"#112F39", "accent":"#CBF6A1"
+          },
+          "layers": [
+            {"type":"gradient","colors":["#102E37","#164144","#24584F"]},
+            {"type":"waves","colors":["#53D6AC","#3BADD4"],"startMs":110,"count":3},
+            {"type":"rain","colors":["#53D6AC","#3BADD4","#CBF6A1"],"startMs":140,"count":19}
+          ],
+          "cues": [{"atMs":300,"target":"monthTitle","effect":"glow"},{"atMs":510,"target":"selectedDate","effect":"pulse"}]
+        }
+      },
+      "laborDay": {"cell": {"background": "#EDFCF7", "numberColor": "#115B48", "subtitleColor": "#115B48", "symbol": "leaf.fill"}, "badge": {"color": "#115B48", "icon": "leaf.fill"},
+        "scene": {
+          "durationMs": 1630, "end": "hold",
+          "palette": {
+            "dayNumber":"#FFF5E9", "daySubtitle":"#FBE3D8", "weekendNumber":"#FFE19D",
+            "monthTitle":"#FFE19D", "buttonForeground":"#FFF5E9",
+            "buttonBackground":"#5D3643", "toolbarBackground":"#35213A", "accent":"#FFE0A0"
+          },
+          "layers": [
+            {"type":"gradient","colors":["#332032","#533048","#6B3B39"]},
+            {"type":"wheat","colors":["#FF915E","#EA558C","#FFE0A0"],"startMs":130,"count":12}
+          ],
+          "cues": [{"atMs":300,"target":"monthTitle","effect":"glow"},{"atMs":510,"target":"selectedDate","effect":"pulse"}]
+        }
+      },
+      "dragonBoatFestival": {"cell": {"background": "#EDFCF7", "numberColor": "#115B48", "subtitleColor": "#115B48", "symbol": "leaf.fill"}, "badge": {"color": "#115B48", "icon": "leaf.fill"},
+        "scene": {
+          "durationMs": 1900, "end": "hold",
+          "palette": {
+            "dayNumber":"#F2FBFF", "daySubtitle":"#D9F0FF", "weekendNumber":"#BDF4FF",
+            "monthTitle":"#BDF4FF", "buttonForeground":"#F2FBFF",
+            "buttonBackground":"#244D69", "toolbarBackground":"#162C49", "accent":"#9DF5E6"
+          },
+          "layers": [
+            {"type":"gradient","colors":["#122840","#214063","#265463"]},
+            {"type":"waves","colors":["#57C8F9","#8587F2"],"startMs":80,"count":6},
+            {"type":"dragonBoat","colors":["#57C8F9","#9DF5E6"],"startMs":180,"count":5}
+          ],
+          "cues": [{"atMs":330,"target":"monthTitle","effect":"glow"},{"atMs":540,"target":"selectedDate","effect":"pulse"},{"atMs":740,"target":"buttons","effect":"glow"}]
+        }
+      },
+      "midAutumnFestival": {"cell": {"background": "#F8F1FF", "numberColor": "#663381", "subtitleColor": "#663381", "symbol": "moon.stars.fill"}, "badge": {"color": "#663381", "icon": "moon.stars.fill"},
+        "scene": {
+          "durationMs": 1760, "end": "hold",
+          "palette": {
+            "dayNumber":"#FFF3FF", "daySubtitle":"#F3DDFB", "weekendNumber":"#FFDB9D",
+            "monthTitle":"#FFDB9D", "buttonForeground":"#FFF3FF",
+            "buttonBackground":"#482A65", "toolbarBackground":"#241540", "accent":"#FFD584"
+          },
+          "layers": [
+            {"type":"gradient","colors":["#23143D","#3B235B","#533262"]},
+            {"type":"waves","colors":["#AC8AFF","#EA69C6"],"startMs":100,"count":3},
+            {"type":"moon","colors":["#AC8AFF","#FFD584"],"startMs":170,"count":13}
+          ],
+          "cues": [{"atMs":320,"target":"monthTitle","effect":"glow"},{"atMs":530,"target":"selectedDate","effect":"pulse"}]
+        }
+      },
+      "nationalDay": {"cell": {"background": "#FFF2F0", "numberColor": "#8F2936", "subtitleColor": "#8F2936", "symbol": "flag.fill"}, "badge": {"color": "#8F2936", "icon": "flag.fill"},
+        "scene": {
+          "durationMs": 1840, "end": "hold",
+          "palette": {
+            "dayNumber":"#FFF5EA", "daySubtitle":"#FFE2E5", "weekendNumber":"#FFD78B",
+            "monthTitle":"#FFD78B", "buttonForeground":"#FFF5EA",
+            "buttonBackground":"#632238", "toolbarBackground":"#351327", "accent":"#FFD585"
+          },
+          "layers": [
+            {"type":"gradient","colors":["#391529","#571D34","#6A2933"]},
+            {"type":"banners","colors":["#FB6379","#C8479D","#FFD585"],"startMs":70,"count":5},
+            {"type":"fireworks","colors":["#FB6379","#C8479D","#FFD585"],"startMs":310,"count":38}
+          ],
+          "cues": [{"atMs":460,"target":"monthTitle","effect":"glow"},{"atMs":670,"target":"selectedDate","effect":"pulse"},{"atMs":870,"target":"buttons","effect":"glow"}]
+        }
+      }
     },
     "solarTerms": {
-      "startOfSpring": {"cell": {"background": "#EDFCF7", "numberColor": "#115B48", "subtitleColor": "#115B48", "symbol": "leaf"}, "badge": {"color": "#115B48", "icon": "leaf"}},
-      "rainWater": {"cell": {"background": "#EEF8FF", "numberColor": "#214F83", "subtitleColor": "#214F83", "symbol": "drop"}, "badge": {"color": "#214F83", "icon": "drop"}},
-      "awakeningOfInsects": {"cell": {"background": "#F8F1FF", "numberColor": "#663381", "subtitleColor": "#663381", "symbol": "bolt.fill"}, "badge": {"color": "#663381", "icon": "bolt.fill"}},
-      "springEquinox": {"cell": {"background": "#FFF2F8", "numberColor": "#8A2255", "subtitleColor": "#8A2255", "symbol": "sun.max"}, "badge": {"color": "#8A2255", "icon": "sun.max"}},
-      "qingming": {"cell": {"background": "#EDFCF7", "numberColor": "#115B48", "subtitleColor": "#115B48", "symbol": "cloud.rain"}, "badge": {"color": "#115B48", "icon": "cloud.rain"}},
-      "grainRain": {"cell": {"background": "#EDFCF7", "numberColor": "#115B48", "subtitleColor": "#115B48", "symbol": "cloud.rain"}, "badge": {"color": "#115B48", "icon": "cloud.rain"}},
-      "startOfSummer": {"cell": {"background": "#EDFCF7", "numberColor": "#115B48", "subtitleColor": "#115B48", "symbol": "sun.max"}, "badge": {"color": "#115B48", "icon": "sun.max"}},
-      "grainFull": {"cell": {"background": "#FFF6E9", "numberColor": "#793D18", "subtitleColor": "#793D18", "symbol": "leaf"}, "badge": {"color": "#793D18", "icon": "leaf"}},
-      "grainInEar": {"cell": {"background": "#FFF6E9", "numberColor": "#793D18", "subtitleColor": "#793D18", "symbol": "leaf.fill"}, "badge": {"color": "#793D18", "icon": "leaf.fill"}},
-      "summerSolstice": {"cell": {"background": "#FFF6E9", "numberColor": "#793D18", "subtitleColor": "#793D18", "symbol": "sun.max"}, "badge": {"color": "#793D18", "icon": "sun.max"}},
-      "minorHeat": {"cell": {"background": "#EEF8FF", "numberColor": "#214F83", "subtitleColor": "#214F83", "symbol": "sun.max"}, "badge": {"color": "#214F83", "icon": "sun.max"}},
-      "majorHeat": {"cell": {"background": "#FFF1EA", "numberColor": "#843B24", "subtitleColor": "#843B24", "symbol": "flame.fill"}, "badge": {"color": "#843B24", "icon": "flame.fill"}},
-      "startOfAutumn": {"cell": {"background": "#FFF6E9", "numberColor": "#793D18", "subtitleColor": "#793D18", "symbol": "leaf"}, "badge": {"color": "#793D18", "icon": "leaf"}},
-      "endOfHeat": {"cell": {"background": "#EDFCF7", "numberColor": "#115B48", "subtitleColor": "#115B48", "symbol": "wind"}, "badge": {"color": "#115B48", "icon": "wind"}},
-      "whiteDew": {"cell": {"background": "#EDFCF7", "numberColor": "#115B48", "subtitleColor": "#115B48", "symbol": "drop"}, "badge": {"color": "#115B48", "icon": "drop"}},
-      "autumnEquinox": {"cell": {"background": "#FFF1EA", "numberColor": "#843B24", "subtitleColor": "#843B24", "symbol": "leaf.fill"}, "badge": {"color": "#843B24", "icon": "leaf.fill"}},
-      "coldDew": {"cell": {"background": "#EEF8FF", "numberColor": "#214F83", "subtitleColor": "#214F83", "symbol": "drop"}, "badge": {"color": "#214F83", "icon": "drop"}},
-      "frostDescent": {"cell": {"background": "#EFF5FF", "numberColor": "#384A86", "subtitleColor": "#384A86", "symbol": "sparkles"}, "badge": {"color": "#384A86", "icon": "sparkles"}},
-      "startOfWinter": {"cell": {"background": "#EEF8FF", "numberColor": "#214F83", "subtitleColor": "#214F83", "symbol": "wind"}, "badge": {"color": "#214F83", "icon": "wind"}},
-      "xiaoxue": {"cell": {"background": "#EFF5FF", "numberColor": "#384A86", "subtitleColor": "#384A86", "symbol": "snowflake"}, "badge": {"color": "#384A86", "icon": "snowflake"}},
-      "majorSnow": {"cell": {"background": "#EFF5FF", "numberColor": "#384A86", "subtitleColor": "#384A86", "symbol": "snowflake"}, "badge": {"color": "#384A86", "icon": "snowflake"}},
-      "winterSolstice": {"cell": {"background": "#F8F1FF", "numberColor": "#663381", "subtitleColor": "#663381", "symbol": "sun.max"}, "badge": {"color": "#663381", "icon": "sun.max"}},
-      "minorCold": {"cell": {"background": "#EEF8FF", "numberColor": "#214F83", "subtitleColor": "#214F83", "symbol": "snowflake"}, "badge": {"color": "#214F83", "icon": "snowflake"}},
-      "majorCold": {"cell": {"background": "#EFF5FF", "numberColor": "#384A86", "subtitleColor": "#384A86", "symbol": "wind"}, "badge": {"color": "#384A86", "icon": "wind"}}
+      "startOfSpring": {"cell": {"background": "#EDFCF7", "numberColor": "#115B48", "subtitleColor": "#115B48", "symbol": "leaf"}, "badge": {"color": "#115B48", "icon": "leaf"},
+        "scene": {
+          "durationMs": 1560, "end": "hold",
+          "palette": {
+            "dayNumber":"#F0FFF7", "daySubtitle":"#D9F5EC", "weekendNumber":"#E6FFBC",
+            "monthTitle":"#E6FFBC", "buttonForeground":"#F0FFF7",
+            "buttonBackground":"#205150", "toolbarBackground":"#112F39", "accent":"#CBF6A1"
+          },
+          "layers": [
+            {"type":"gradient","colors":["#102E37","#164144","#24584F"]},
+            {"type":"sprouts","colors":["#53D6AC","#CBF6A1"],"startMs":100,"count":10}
+          ],
+          "cues": [{"atMs":300,"target":"monthTitle","effect":"glow"}]
+        }
+      },
+      "rainWater": {"cell": {"background": "#EEF8FF", "numberColor": "#214F83", "subtitleColor": "#214F83", "symbol": "drop"}, "badge": {"color": "#214F83", "icon": "drop"},
+        "scene": {
+          "durationMs": 1520, "end": "hold",
+          "palette": {
+            "dayNumber":"#F2FBFF", "daySubtitle":"#D9F0FF", "weekendNumber":"#BDF4FF",
+            "monthTitle":"#BDF4FF", "buttonForeground":"#F2FBFF",
+            "buttonBackground":"#244D69", "toolbarBackground":"#162C49", "accent":"#9DF5E6"
+          },
+          "layers": [
+            {"type":"gradient","colors":["#122840","#214063","#265463"]},
+            {"type":"rain","colors":["#57C8F9","#8587F2","#9DF5E6"],"startMs":100,"count":17}
+          ],
+          "cues": [{"atMs":300,"target":"monthTitle","effect":"glow"}]
+        }
+      },
+      "awakeningOfInsects": {"cell": {"background": "#F8F1FF", "numberColor": "#663381", "subtitleColor": "#663381", "symbol": "bolt.fill"}, "badge": {"color": "#663381", "icon": "bolt.fill"},
+        "scene": {
+          "durationMs": 1510, "end": "hold",
+          "palette": {
+            "dayNumber":"#FFF3FF", "daySubtitle":"#F3DDFB", "weekendNumber":"#FFDB9D",
+            "monthTitle":"#FFDB9D", "buttonForeground":"#FFF3FF",
+            "buttonBackground":"#482A65", "toolbarBackground":"#241540", "accent":"#FFD584"
+          },
+          "layers": [
+            {"type":"gradient","colors":["#23143D","#3B235B","#533262"]},
+            {"type":"aurora","colors":["#AC8AFF","#EA69C6","#FFD584"],"startMs":40,"count":2},
+            {"type":"rain","colors":["#AC8AFF","#EA69C6","#FFD584"],"startMs":180,"count":27}
+          ],
+          "cues": [{"atMs":330,"target":"monthTitle","effect":"glow"}]
+        }
+      },
+      "springEquinox": {"cell": {"background": "#FFF2F8", "numberColor": "#8A2255", "subtitleColor": "#8A2255", "symbol": "sun.max"}, "badge": {"color": "#8A2255", "icon": "sun.max"},
+        "scene": {
+          "durationMs": 1660, "end": "hold",
+          "palette": {
+            "dayNumber":"#FFF4FA", "daySubtitle":"#FBE2FB", "weekendNumber":"#FFDAAF",
+            "monthTitle":"#FFDAAF", "buttonForeground":"#FFF4FA",
+            "buttonBackground":"#613659", "toolbarBackground":"#352448", "accent":"#FFD3AE"
+          },
+          "layers": [
+            {"type":"gradient","colors":["#342143","#51305B","#653954"]},
+            {"type":"blossoms","colors":["#F57EB7","#BA90F7","#FFD3AE"],"startMs":110,"count":13}
+          ],
+          "cues": [{"atMs":300,"target":"monthTitle","effect":"glow"}]
+        }
+      },
+      "qingming": {"cell": {"background": "#EDFCF7", "numberColor": "#115B48", "subtitleColor": "#115B48", "symbol": "cloud.rain"}, "badge": {"color": "#115B48", "icon": "cloud.rain"},
+        "scene": {
+          "durationMs": 1600, "end": "hold",
+          "palette": {
+            "dayNumber":"#F0FFF7", "daySubtitle":"#D9F5EC", "weekendNumber":"#E6FFBC",
+            "monthTitle":"#E6FFBC", "buttonForeground":"#F0FFF7",
+            "buttonBackground":"#205150", "toolbarBackground":"#112F39", "accent":"#CBF6A1"
+          },
+          "layers": [
+            {"type":"gradient","colors":["#102E37","#164144","#24584F"]},
+            {"type":"waves","colors":["#53D6AC","#3BADD4"],"startMs":110,"count":3},
+            {"type":"rain","colors":["#53D6AC","#3BADD4","#CBF6A1"],"startMs":140,"count":19}
+          ],
+          "cues": [{"atMs":300,"target":"monthTitle","effect":"glow"},{"atMs":510,"target":"selectedDate","effect":"pulse"}]
+        }
+      },
+      "grainRain": {"cell": {"background": "#EDFCF7", "numberColor": "#115B48", "subtitleColor": "#115B48", "symbol": "cloud.rain"}, "badge": {"color": "#115B48", "icon": "cloud.rain"},
+        "scene": {
+          "durationMs": 1630, "end": "hold",
+          "palette": {
+            "dayNumber":"#F0FFF7", "daySubtitle":"#D9F5EC", "weekendNumber":"#E6FFBC",
+            "monthTitle":"#E6FFBC", "buttonForeground":"#F0FFF7",
+            "buttonBackground":"#205150", "toolbarBackground":"#112F39", "accent":"#CBF6A1"
+          },
+          "layers": [
+            {"type":"gradient","colors":["#102E37","#164144","#24584F"]},
+            {"type":"rain","colors":["#53D6AC","#3BADD4","#CBF6A1"],"startMs":90,"count":27},
+            {"type":"sprouts","colors":["#53D6AC","#CBF6A1"],"startMs":280,"count":8}
+          ],
+          "cues": [{"atMs":430,"target":"monthTitle","effect":"glow"}]
+        }
+      },
+      "startOfSummer": {"cell": {"background": "#EDFCF7", "numberColor": "#115B48", "subtitleColor": "#115B48", "symbol": "sun.max"}, "badge": {"color": "#115B48", "icon": "sun.max"},
+        "scene": {
+          "durationMs": 1690, "end": "hold",
+          "palette": {
+            "dayNumber":"#F0FFF7", "daySubtitle":"#D9F5EC", "weekendNumber":"#E6FFBC",
+            "monthTitle":"#E6FFBC", "buttonForeground":"#F0FFF7",
+            "buttonBackground":"#205150", "toolbarBackground":"#112F39", "accent":"#CBF6A1"
+          },
+          "layers": [
+            {"type":"gradient","colors":["#102E37","#164144","#24584F"]},
+            {"type":"waves","colors":["#53D6AC","#3BADD4"],"startMs":100,"count":3},
+            {"type":"blossoms","colors":["#53D6AC","#3BADD4","#CBF6A1"],"startMs":180,"count":11}
+          ],
+          "cues": [{"atMs":330,"target":"monthTitle","effect":"glow"}]
+        }
+      },
+      "grainFull": {"cell": {"background": "#FFF6E9", "numberColor": "#793D18", "subtitleColor": "#793D18", "symbol": "leaf"}, "badge": {"color": "#793D18", "icon": "leaf"},
+        "scene": {
+          "durationMs": 1580, "end": "hold",
+          "palette": {
+            "dayNumber":"#FFF5E9", "daySubtitle":"#FBE3D8", "weekendNumber":"#FFE19D",
+            "monthTitle":"#FFE19D", "buttonForeground":"#FFF5E9",
+            "buttonBackground":"#5D3643", "toolbarBackground":"#35213A", "accent":"#FFE0A0"
+          },
+          "layers": [
+            {"type":"gradient","colors":["#332032","#533048","#6B3B39"]},
+            {"type":"wheat","colors":["#FF915E","#EA558C","#FFE0A0"],"startMs":130,"count":8}
+          ],
+          "cues": [{"atMs":300,"target":"monthTitle","effect":"glow"}]
+        }
+      },
+      "grainInEar": {"cell": {"background": "#FFF6E9", "numberColor": "#793D18", "subtitleColor": "#793D18", "symbol": "leaf.fill"}, "badge": {"color": "#793D18", "icon": "leaf.fill"},
+        "scene": {
+          "durationMs": 1700, "end": "hold",
+          "palette": {
+            "dayNumber":"#FFF5E9", "daySubtitle":"#FBE3D8", "weekendNumber":"#FFE19D",
+            "monthTitle":"#FFE19D", "buttonForeground":"#FFF5E9",
+            "buttonBackground":"#5D3643", "toolbarBackground":"#35213A", "accent":"#FFE0A0"
+          },
+          "layers": [
+            {"type":"gradient","colors":["#332032","#533048","#6B3B39"]},
+            {"type":"wheat","colors":["#FF915E","#EA558C","#FFE0A0"],"startMs":100,"count":15},
+            {"type":"dew","colors":["#FF915E","#FFE0A0"],"startMs":290,"count":7}
+          ],
+          "cues": [{"atMs":440,"target":"monthTitle","effect":"glow"}]
+        }
+      },
+      "summerSolstice": {"cell": {"background": "#FFF6E9", "numberColor": "#793D18", "subtitleColor": "#793D18", "symbol": "sun.max"}, "badge": {"color": "#793D18", "icon": "sun.max"},
+        "scene": {
+          "durationMs": 1740, "end": "hold",
+          "palette": {
+            "dayNumber":"#FFF5E9", "daySubtitle":"#FBE3D8", "weekendNumber":"#FFE19D",
+            "monthTitle":"#FFE19D", "buttonForeground":"#FFF5E9",
+            "buttonBackground":"#5D3643", "toolbarBackground":"#35213A", "accent":"#FFE0A0"
+          },
+          "layers": [
+            {"type":"gradient","colors":["#332032","#533048","#6B3B39"]},
+            {"type":"sun","colors":["#FF915E","#FFE0A0"],"startMs":120,"count":14}
+          ],
+          "cues": [{"atMs":300,"target":"monthTitle","effect":"glow"},{"atMs":510,"target":"selectedDate","effect":"pulse"}]
+        }
+      },
+      "minorHeat": {"cell": {"background": "#EEF8FF", "numberColor": "#214F83", "subtitleColor": "#214F83", "symbol": "sun.max"}, "badge": {"color": "#214F83", "icon": "sun.max"},
+        "scene": {
+          "durationMs": 1550, "end": "hold",
+          "palette": {
+            "dayNumber":"#F2FBFF", "daySubtitle":"#D9F0FF", "weekendNumber":"#BDF4FF",
+            "monthTitle":"#BDF4FF", "buttonForeground":"#F2FBFF",
+            "buttonBackground":"#244D69", "toolbarBackground":"#162C49", "accent":"#9DF5E6"
+          },
+          "layers": [
+            {"type":"gradient","colors":["#122840","#214063","#265463"]},
+            {"type":"waves","colors":["#57C8F9","#8587F2"],"startMs":100,"count":6}
+          ],
+          "cues": [{"atMs":300,"target":"monthTitle","effect":"glow"}]
+        }
+      },
+      "majorHeat": {"cell": {"background": "#FFF1EA", "numberColor": "#843B24", "subtitleColor": "#843B24", "symbol": "flame.fill"}, "badge": {"color": "#843B24", "icon": "flame.fill"},
+        "scene": {
+          "durationMs": 1660, "end": "hold",
+          "palette": {
+            "dayNumber":"#FFF5E9", "daySubtitle":"#FFE4DA", "weekendNumber":"#FFDBA3",
+            "monthTitle":"#FFDBA3", "buttonForeground":"#FFF5E9",
+            "buttonBackground":"#6A3640", "toolbarBackground":"#362337", "accent":"#FFD275"
+          },
+          "layers": [
+            {"type":"gradient","colors":["#352035","#5A2D3F","#6F3936"]},
+            {"type":"aurora","colors":["#FF805B","#E66AA5","#FFD275"],"startMs":100,"count":3},
+            {"type":"sun","colors":["#FF805B","#FFD275"],"startMs":180,"count":19}
+          ],
+          "cues": [{"atMs":330,"target":"monthTitle","effect":"glow"}]
+        }
+      },
+      "startOfAutumn": {"cell": {"background": "#FFF6E9", "numberColor": "#793D18", "subtitleColor": "#793D18", "symbol": "leaf"}, "badge": {"color": "#793D18", "icon": "leaf"},
+        "scene": {
+          "durationMs": 1550, "end": "hold",
+          "palette": {
+            "dayNumber":"#FFF5E9", "daySubtitle":"#FBE3D8", "weekendNumber":"#FFE19D",
+            "monthTitle":"#FFE19D", "buttonForeground":"#FFF5E9",
+            "buttonBackground":"#5D3643", "toolbarBackground":"#35213A", "accent":"#FFE0A0"
+          },
+          "layers": [
+            {"type":"gradient","colors":["#332032","#533048","#6B3B39"]},
+            {"type":"leaves","colors":["#FF915E","#EA558C","#FFE0A0"],"startMs":110,"count":12}
+          ],
+          "cues": [{"atMs":300,"target":"monthTitle","effect":"glow"}]
+        }
+      },
+      "endOfHeat": {"cell": {"background": "#EDFCF7", "numberColor": "#115B48", "subtitleColor": "#115B48", "symbol": "wind"}, "badge": {"color": "#115B48", "icon": "wind"},
+        "scene": {
+          "durationMs": 1620, "end": "hold",
+          "palette": {
+            "dayNumber":"#F0FFF7", "daySubtitle":"#D9F5EC", "weekendNumber":"#E6FFBC",
+            "monthTitle":"#E6FFBC", "buttonForeground":"#F0FFF7",
+            "buttonBackground":"#205150", "toolbarBackground":"#112F39", "accent":"#CBF6A1"
+          },
+          "layers": [
+            {"type":"gradient","colors":["#102E37","#164144","#24584F"]},
+            {"type":"waves","colors":["#53D6AC","#3BADD4"],"startMs":80,"count":3},
+            {"type":"leaves","colors":["#53D6AC","#3BADD4","#CBF6A1"],"startMs":160,"count":10}
+          ],
+          "cues": [{"atMs":310,"target":"monthTitle","effect":"glow"}]
+        }
+      },
+      "whiteDew": {"cell": {"background": "#EDFCF7", "numberColor": "#115B48", "subtitleColor": "#115B48", "symbol": "drop"}, "badge": {"color": "#115B48", "icon": "drop"},
+        "scene": {
+          "durationMs": 1520, "end": "hold",
+          "palette": {
+            "dayNumber":"#F0FFF7", "daySubtitle":"#D9F5EC", "weekendNumber":"#E6FFBC",
+            "monthTitle":"#E6FFBC", "buttonForeground":"#F0FFF7",
+            "buttonBackground":"#205150", "toolbarBackground":"#112F39", "accent":"#CBF6A1"
+          },
+          "layers": [
+            {"type":"gradient","colors":["#102E37","#164144","#24584F"]},
+            {"type":"dew","colors":["#53D6AC","#CBF6A1"],"startMs":100,"count":14}
+          ],
+          "cues": [{"atMs":300,"target":"monthTitle","effect":"glow"}]
+        }
+      },
+      "autumnEquinox": {"cell": {"background": "#FFF1EA", "numberColor": "#843B24", "subtitleColor": "#843B24", "symbol": "leaf.fill"}, "badge": {"color": "#843B24", "icon": "leaf.fill"},
+        "scene": {
+          "durationMs": 1650, "end": "hold",
+          "palette": {
+            "dayNumber":"#FFF5E9", "daySubtitle":"#FFE4DA", "weekendNumber":"#FFDBA3",
+            "monthTitle":"#FFDBA3", "buttonForeground":"#FFF5E9",
+            "buttonBackground":"#6A3640", "toolbarBackground":"#362337", "accent":"#FFD275"
+          },
+          "layers": [
+            {"type":"gradient","colors":["#352035","#5A2D3F","#6F3936"]},
+            {"type":"leaves","colors":["#FF805B","#E66AA5","#FFD275"],"startMs":100,"count":22}
+          ],
+          "cues": [{"atMs":300,"target":"monthTitle","effect":"glow"}]
+        }
+      },
+      "coldDew": {"cell": {"background": "#EEF8FF", "numberColor": "#214F83", "subtitleColor": "#214F83", "symbol": "drop"}, "badge": {"color": "#214F83", "icon": "drop"},
+        "scene": {
+          "durationMs": 1500, "end": "hold",
+          "palette": {
+            "dayNumber":"#F2FBFF", "daySubtitle":"#D9F0FF", "weekendNumber":"#BDF4FF",
+            "monthTitle":"#BDF4FF", "buttonForeground":"#F2FBFF",
+            "buttonBackground":"#244D69", "toolbarBackground":"#162C49", "accent":"#9DF5E6"
+          },
+          "layers": [
+            {"type":"gradient","colors":["#122840","#214063","#265463"]},
+            {"type":"dew","colors":["#57C8F9","#9DF5E6"],"startMs":100,"count":16},
+            {"type":"waves","colors":["#57C8F9","#8587F2"],"startMs":180,"count":3}
+          ],
+          "cues": [{"atMs":330,"target":"monthTitle","effect":"glow"}]
+        }
+      },
+      "frostDescent": {"cell": {"background": "#EFF5FF", "numberColor": "#384A86", "subtitleColor": "#384A86", "symbol": "sparkles"}, "badge": {"color": "#384A86", "icon": "sparkles"},
+        "scene": {
+          "durationMs": 1560, "end": "hold",
+          "palette": {
+            "dayNumber":"#F4FAFF", "daySubtitle":"#E0EAFF", "weekendNumber":"#CFF8FF",
+            "monthTitle":"#CFF8FF", "buttonForeground":"#F4FAFF",
+            "buttonBackground":"#303E6E", "toolbarBackground":"#1A2848", "accent":"#A0F4FF"
+          },
+          "layers": [
+            {"type":"gradient","colors":["#17263F","#2C3561","#33456B"]},
+            {"type":"dew","colors":["#83B5FF","#A0F4FF"],"startMs":110,"count":11},
+            {"type":"snow","colors":["#83B5FF","#B998FF","#A0F4FF"],"startMs":200,"count":15}
+          ],
+          "cues": [{"atMs":350,"target":"monthTitle","effect":"glow"}]
+        }
+      },
+      "startOfWinter": {"cell": {"background": "#EEF8FF", "numberColor": "#214F83", "subtitleColor": "#214F83", "symbol": "wind"}, "badge": {"color": "#214F83", "icon": "wind"},
+        "scene": {
+          "durationMs": 1550, "end": "hold",
+          "palette": {
+            "dayNumber":"#F2FBFF", "daySubtitle":"#D9F0FF", "weekendNumber":"#BDF4FF",
+            "monthTitle":"#BDF4FF", "buttonForeground":"#F2FBFF",
+            "buttonBackground":"#244D69", "toolbarBackground":"#162C49", "accent":"#9DF5E6"
+          },
+          "layers": [
+            {"type":"gradient","colors":["#122840","#214063","#265463"]},
+            {"type":"snow","colors":["#57C8F9","#8587F2","#9DF5E6"],"startMs":100,"count":13}
+          ],
+          "cues": [{"atMs":300,"target":"monthTitle","effect":"glow"}]
+        }
+      },
+      "xiaoxue": {"cell": {"background": "#EFF5FF", "numberColor": "#384A86", "subtitleColor": "#384A86", "symbol": "snowflake"}, "badge": {"color": "#384A86", "icon": "snowflake"},
+        "scene": {
+          "durationMs": 1630, "end": "hold",
+          "palette": {
+            "dayNumber":"#F4FAFF", "daySubtitle":"#E0EAFF", "weekendNumber":"#CFF8FF",
+            "monthTitle":"#CFF8FF", "buttonForeground":"#F4FAFF",
+            "buttonBackground":"#303E6E", "toolbarBackground":"#1A2848", "accent":"#A0F4FF"
+          },
+          "layers": [
+            {"type":"gradient","colors":["#17263F","#2C3561","#33456B"]},
+            {"type":"snow","colors":["#83B5FF","#B998FF","#A0F4FF"],"startMs":100,"count":23}
+          ],
+          "cues": [{"atMs":300,"target":"monthTitle","effect":"glow"}]
+        }
+      },
+      "majorSnow": {"cell": {"background": "#EFF5FF", "numberColor": "#384A86", "subtitleColor": "#384A86", "symbol": "snowflake"}, "badge": {"color": "#384A86", "icon": "snowflake"},
+        "scene": {
+          "durationMs": 1850, "end": "hold",
+          "palette": {
+            "dayNumber":"#F4FAFF", "daySubtitle":"#E0EAFF", "weekendNumber":"#CFF8FF",
+            "monthTitle":"#CFF8FF", "buttonForeground":"#F4FAFF",
+            "buttonBackground":"#303E6E", "toolbarBackground":"#1A2848", "accent":"#A0F4FF"
+          },
+          "layers": [
+            {"type":"gradient","colors":["#17263F","#2C3561","#33456B"]},
+            {"type":"aurora","colors":["#83B5FF","#B998FF","#A0F4FF"],"startMs":70,"count":4},
+            {"type":"snow","colors":["#83B5FF","#B998FF","#A0F4FF"],"startMs":130,"count":39}
+          ],
+          "cues": [{"atMs":300,"target":"monthTitle","effect":"glow"},{"atMs":510,"target":"selectedDate","effect":"pulse"}]
+        }
+      },
+      "winterSolstice": {"cell": {"background": "#F8F1FF", "numberColor": "#663381", "subtitleColor": "#663381", "symbol": "sun.max"}, "badge": {"color": "#663381", "icon": "sun.max"},
+        "scene": {
+          "durationMs": 1700, "end": "hold",
+          "palette": {
+            "dayNumber":"#FFF3FF", "daySubtitle":"#F3DDFB", "weekendNumber":"#FFDB9D",
+            "monthTitle":"#FFDB9D", "buttonForeground":"#FFF3FF",
+            "buttonBackground":"#482A65", "toolbarBackground":"#241540", "accent":"#FFD584"
+          },
+          "layers": [
+            {"type":"gradient","colors":["#23143D","#3B235B","#533262"]},
+            {"type":"sun","colors":["#AC8AFF","#FFD584"],"startMs":170,"count":8},
+            {"type":"snow","colors":["#AC8AFF","#EA69C6","#FFD584"],"startMs":260,"count":11}
+          ],
+          "cues": [{"atMs":410,"target":"monthTitle","effect":"glow"},{"atMs":620,"target":"selectedDate","effect":"pulse"}]
+        }
+      },
+      "minorCold": {"cell": {"background": "#EEF8FF", "numberColor": "#214F83", "subtitleColor": "#214F83", "symbol": "snowflake"}, "badge": {"color": "#214F83", "icon": "snowflake"},
+        "scene": {
+          "durationMs": 1680, "end": "hold",
+          "palette": {
+            "dayNumber":"#F2FBFF", "daySubtitle":"#D9F0FF", "weekendNumber":"#BDF4FF",
+            "monthTitle":"#BDF4FF", "buttonForeground":"#F2FBFF",
+            "buttonBackground":"#244D69", "toolbarBackground":"#162C49", "accent":"#9DF5E6"
+          },
+          "layers": [
+            {"type":"gradient","colors":["#122840","#214063","#265463"]},
+            {"type":"aurora","colors":["#57C8F9","#8587F2","#9DF5E6"],"startMs":90,"count":2},
+            {"type":"snow","colors":["#57C8F9","#8587F2","#9DF5E6"],"startMs":150,"count":25}
+          ],
+          "cues": [{"atMs":300,"target":"monthTitle","effect":"glow"}]
+        }
+      },
+      "majorCold": {"cell": {"background": "#EFF5FF", "numberColor": "#384A86", "subtitleColor": "#384A86", "symbol": "wind"}, "badge": {"color": "#384A86", "icon": "wind"},
+        "scene": {
+          "durationMs": 1760, "end": "hold",
+          "palette": {
+            "dayNumber":"#F4FAFF", "daySubtitle":"#E0EAFF", "weekendNumber":"#CFF8FF",
+            "monthTitle":"#CFF8FF", "buttonForeground":"#F4FAFF",
+            "buttonBackground":"#303E6E", "toolbarBackground":"#1A2848", "accent":"#A0F4FF"
+          },
+          "layers": [
+            {"type":"gradient","colors":["#17263F","#2C3561","#33456B"]},
+            {"type":"waves","colors":["#83B5FF","#B998FF"],"startMs":80,"count":4},
+            {"type":"snow","colors":["#83B5FF","#B998FF","#A0F4FF"],"startMs":130,"count":34}
+          ],
+          "cues": [{"atMs":300,"target":"monthTitle","effect":"glow"}]
+        }
+      }
     }
   },
   "dark": {
     "festivals": {
-      "newYearsDay": {"cell": {"background": "#28223D", "numberColor": "#E9CCFF", "subtitleColor": "#E9CCFF", "symbol": "sparkles"}, "badge": {"color": "#E9CCFF", "icon": "sparkles"}},
+      "newYearsDay": {"cell": {"background": "#28223D", "numberColor": "#E9CCFF", "subtitleColor": "#E9CCFF", "symbol": "sparkles"}, "badge": {"color": "#E9CCFF", "icon": "sparkles"},
+        "scene": {
+          "durationMs": 1800, "end": "hold",
+          "palette": {
+            "dayNumber":"#FFF3FF", "daySubtitle":"#F3DDFB", "weekendNumber":"#FFDB9D",
+            "monthTitle":"#FFDB9D", "buttonForeground":"#FFF3FF",
+            "buttonBackground":"#2B1748", "toolbarBackground":"#110D2B", "accent":"#FFD584"
+          },
+          "layers": [
+            {"type":"gradient","colors":["#110D2B","#2B1748","#3D2253"]},
+            {"type":"aurora","colors":["#AC8AFF","#EA69C6","#FFD584"],"startMs":60,"count":3},
+            {"type":"fireworks","colors":["#AC8AFF","#EA69C6","#FFD584"],"startMs":260,"count":42}
+          ],
+          "cues": [{"atMs":410,"target":"monthTitle","effect":"glow"},{"atMs":620,"target":"selectedDate","effect":"pulse"},{"atMs":820,"target":"buttons","effect":"glow"}]
+        }
+      },
       "springFestival": {
         "cell": {
           "background": "#35242F",
@@ -172,39 +654,491 @@
           ]
         }
       },
-      "springFestivalEve": {"cell": {"background": "#35242F", "numberColor": "#FFBDB9", "subtitleColor": "#FFBDB9", "symbol": "flame.fill"}, "badge": {"color": "#FFBDB9", "icon": "flame.fill"}},
-      "lanternFestival": {"cell": {"background": "#342821", "numberColor": "#FFDAA5", "subtitleColor": "#FFDAA5", "symbol": "sparkles"}, "badge": {"color": "#FFDAA5", "icon": "sparkles"}},
-      "qingming": {"cell": {"background": "#192E2B", "numberColor": "#98F5D1", "subtitleColor": "#98F5D1", "symbol": "cloud.rain"}, "badge": {"color": "#98F5D1", "icon": "cloud.rain"}},
-      "laborDay": {"cell": {"background": "#192E2B", "numberColor": "#98F5D1", "subtitleColor": "#98F5D1", "symbol": "leaf.fill"}, "badge": {"color": "#98F5D1", "icon": "leaf.fill"}},
-      "dragonBoatFestival": {"cell": {"background": "#192E2B", "numberColor": "#98F5D1", "subtitleColor": "#98F5D1", "symbol": "leaf.fill"}, "badge": {"color": "#98F5D1", "icon": "leaf.fill"}},
-      "midAutumnFestival": {"cell": {"background": "#28223D", "numberColor": "#E9CCFF", "subtitleColor": "#E9CCFF", "symbol": "moon.stars.fill"}, "badge": {"color": "#E9CCFF", "icon": "moon.stars.fill"}},
-      "nationalDay": {"cell": {"background": "#35242F", "numberColor": "#FFBDB9", "subtitleColor": "#FFBDB9", "symbol": "flag.fill"}, "badge": {"color": "#FFBDB9", "icon": "flag.fill"}}
+      "springFestivalEve": {"cell": {"background": "#35242F", "numberColor": "#FFBDB9", "subtitleColor": "#FFBDB9", "symbol": "flame.fill"}, "badge": {"color": "#FFBDB9", "icon": "flame.fill"},
+        "scene": {
+          "durationMs": 1700, "end": "hold",
+          "palette": {
+            "dayNumber":"#FFF5EA", "daySubtitle":"#FFE2E5", "weekendNumber":"#FFD78B",
+            "monthTitle":"#FFD78B", "buttonForeground":"#FFF5EA",
+            "buttonBackground":"#440F29", "toolbarBackground":"#220D20", "accent":"#FFD585"
+          },
+          "layers": [
+            {"type":"gradient","colors":["#220D20","#440F29","#54192F"]},
+            {"type":"lanterns","colors":["#FB6379","#C8479D","#FFD585"],"startMs":90,"count":6}
+          ],
+          "cues": [{"atMs":300,"target":"monthTitle","effect":"glow"},{"atMs":510,"target":"selectedDate","effect":"pulse"}]
+        }
+      },
+      "lanternFestival": {"cell": {"background": "#342821", "numberColor": "#FFDAA5", "subtitleColor": "#FFDAA5", "symbol": "sparkles"}, "badge": {"color": "#FFDAA5", "icon": "sparkles"},
+        "scene": {
+          "durationMs": 1870, "end": "hold",
+          "palette": {
+            "dayNumber":"#FFF5E9", "daySubtitle":"#FBE3D8", "weekendNumber":"#FFE19D",
+            "monthTitle":"#FFE19D", "buttonForeground":"#FFF5E9",
+            "buttonBackground":"#3E213B", "toolbarBackground":"#1D1528", "accent":"#FFE0A0"
+          },
+          "layers": [
+            {"type":"gradient","colors":["#1D1528","#3E213B","#512A33"]},
+            {"type":"waves","colors":["#FF915E","#EA558C"],"startMs":90,"count":3},
+            {"type":"floatingLanterns","colors":["#FF915E","#EA558C","#FFE0A0"],"startMs":170,"count":8}
+          ],
+          "cues": [{"atMs":320,"target":"monthTitle","effect":"glow"},{"atMs":530,"target":"selectedDate","effect":"pulse"},{"atMs":730,"target":"buttons","effect":"glow"}]
+        }
+      },
+      "qingming": {"cell": {"background": "#192E2B", "numberColor": "#98F5D1", "subtitleColor": "#98F5D1", "symbol": "cloud.rain"}, "badge": {"color": "#98F5D1", "icon": "cloud.rain"},
+        "scene": {
+          "durationMs": 1600, "end": "hold",
+          "palette": {
+            "dayNumber":"#F0FFF7", "daySubtitle":"#D9F5EC", "weekendNumber":"#E6FFBC",
+            "monthTitle":"#E6FFBC", "buttonForeground":"#F0FFF7",
+            "buttonBackground":"#103236", "toolbarBackground":"#0C212A", "accent":"#CBF6A1"
+          },
+          "layers": [
+            {"type":"gradient","colors":["#0C212A","#103236","#164840"]},
+            {"type":"waves","colors":["#53D6AC","#3BADD4"],"startMs":110,"count":3},
+            {"type":"rain","colors":["#53D6AC","#3BADD4","#CBF6A1"],"startMs":140,"count":19}
+          ],
+          "cues": [{"atMs":300,"target":"monthTitle","effect":"glow"},{"atMs":510,"target":"selectedDate","effect":"pulse"}]
+        }
+      },
+      "laborDay": {"cell": {"background": "#192E2B", "numberColor": "#98F5D1", "subtitleColor": "#98F5D1", "symbol": "leaf.fill"}, "badge": {"color": "#98F5D1", "icon": "leaf.fill"},
+        "scene": {
+          "durationMs": 1630, "end": "hold",
+          "palette": {
+            "dayNumber":"#FFF5E9", "daySubtitle":"#FBE3D8", "weekendNumber":"#FFE19D",
+            "monthTitle":"#FFE19D", "buttonForeground":"#FFF5E9",
+            "buttonBackground":"#3E213B", "toolbarBackground":"#1D1528", "accent":"#FFE0A0"
+          },
+          "layers": [
+            {"type":"gradient","colors":["#1D1528","#3E213B","#512A33"]},
+            {"type":"wheat","colors":["#FF915E","#EA558C","#FFE0A0"],"startMs":130,"count":12}
+          ],
+          "cues": [{"atMs":300,"target":"monthTitle","effect":"glow"},{"atMs":510,"target":"selectedDate","effect":"pulse"}]
+        }
+      },
+      "dragonBoatFestival": {"cell": {"background": "#192E2B", "numberColor": "#98F5D1", "subtitleColor": "#98F5D1", "symbol": "leaf.fill"}, "badge": {"color": "#98F5D1", "icon": "leaf.fill"},
+        "scene": {
+          "durationMs": 1900, "end": "hold",
+          "palette": {
+            "dayNumber":"#F2FBFF", "daySubtitle":"#D9F0FF", "weekendNumber":"#BDF4FF",
+            "monthTitle":"#BDF4FF", "buttonForeground":"#F2FBFF",
+            "buttonBackground":"#172F51", "toolbarBackground":"#0B1A31", "accent":"#9DF5E6"
+          },
+          "layers": [
+            {"type":"gradient","colors":["#0B1A31","#172F51","#153F54"]},
+            {"type":"waves","colors":["#57C8F9","#8587F2"],"startMs":80,"count":6},
+            {"type":"dragonBoat","colors":["#57C8F9","#9DF5E6"],"startMs":180,"count":5}
+          ],
+          "cues": [{"atMs":330,"target":"monthTitle","effect":"glow"},{"atMs":540,"target":"selectedDate","effect":"pulse"},{"atMs":740,"target":"buttons","effect":"glow"}]
+        }
+      },
+      "midAutumnFestival": {"cell": {"background": "#28223D", "numberColor": "#E9CCFF", "subtitleColor": "#E9CCFF", "symbol": "moon.stars.fill"}, "badge": {"color": "#E9CCFF", "icon": "moon.stars.fill"},
+        "scene": {
+          "durationMs": 1760, "end": "hold",
+          "palette": {
+            "dayNumber":"#FFF3FF", "daySubtitle":"#F3DDFB", "weekendNumber":"#FFDB9D",
+            "monthTitle":"#FFDB9D", "buttonForeground":"#FFF3FF",
+            "buttonBackground":"#2B1748", "toolbarBackground":"#110D2B", "accent":"#FFD584"
+          },
+          "layers": [
+            {"type":"gradient","colors":["#110D2B","#2B1748","#3D2253"]},
+            {"type":"waves","colors":["#AC8AFF","#EA69C6"],"startMs":100,"count":3},
+            {"type":"moon","colors":["#AC8AFF","#FFD584"],"startMs":170,"count":13}
+          ],
+          "cues": [{"atMs":320,"target":"monthTitle","effect":"glow"},{"atMs":530,"target":"selectedDate","effect":"pulse"}]
+        }
+      },
+      "nationalDay": {"cell": {"background": "#35242F", "numberColor": "#FFBDB9", "subtitleColor": "#FFBDB9", "symbol": "flag.fill"}, "badge": {"color": "#FFBDB9", "icon": "flag.fill"},
+        "scene": {
+          "durationMs": 1840, "end": "hold",
+          "palette": {
+            "dayNumber":"#FFF5EA", "daySubtitle":"#FFE2E5", "weekendNumber":"#FFD78B",
+            "monthTitle":"#FFD78B", "buttonForeground":"#FFF5EA",
+            "buttonBackground":"#440F29", "toolbarBackground":"#220D20", "accent":"#FFD585"
+          },
+          "layers": [
+            {"type":"gradient","colors":["#220D20","#440F29","#54192F"]},
+            {"type":"banners","colors":["#FB6379","#C8479D","#FFD585"],"startMs":70,"count":5},
+            {"type":"fireworks","colors":["#FB6379","#C8479D","#FFD585"],"startMs":310,"count":38}
+          ],
+          "cues": [{"atMs":460,"target":"monthTitle","effect":"glow"},{"atMs":670,"target":"selectedDate","effect":"pulse"},{"atMs":870,"target":"buttons","effect":"glow"}]
+        }
+      }
     },
     "solarTerms": {
-      "startOfSpring": {"cell": {"background": "#192E2B", "numberColor": "#98F5D1", "subtitleColor": "#98F5D1", "symbol": "leaf"}, "badge": {"color": "#98F5D1", "icon": "leaf"}},
-      "rainWater": {"cell": {"background": "#1D293D", "numberColor": "#A9E2FF", "subtitleColor": "#A9E2FF", "symbol": "drop"}, "badge": {"color": "#A9E2FF", "icon": "drop"}},
-      "awakeningOfInsects": {"cell": {"background": "#28223D", "numberColor": "#E9CCFF", "subtitleColor": "#E9CCFF", "symbol": "bolt.fill"}, "badge": {"color": "#E9CCFF", "icon": "bolt.fill"}},
-      "springEquinox": {"cell": {"background": "#2C2031", "numberColor": "#FFADD6", "subtitleColor": "#FFADD6", "symbol": "sun.max"}, "badge": {"color": "#FFADD6", "icon": "sun.max"}},
-      "qingming": {"cell": {"background": "#192E2B", "numberColor": "#98F5D1", "subtitleColor": "#98F5D1", "symbol": "cloud.rain"}, "badge": {"color": "#98F5D1", "icon": "cloud.rain"}},
-      "grainRain": {"cell": {"background": "#192E2B", "numberColor": "#98F5D1", "subtitleColor": "#98F5D1", "symbol": "cloud.rain"}, "badge": {"color": "#98F5D1", "icon": "cloud.rain"}},
-      "startOfSummer": {"cell": {"background": "#192E2B", "numberColor": "#98F5D1", "subtitleColor": "#98F5D1", "symbol": "sun.max"}, "badge": {"color": "#98F5D1", "icon": "sun.max"}},
-      "grainFull": {"cell": {"background": "#342821", "numberColor": "#FFDAA5", "subtitleColor": "#FFDAA5", "symbol": "leaf"}, "badge": {"color": "#FFDAA5", "icon": "leaf"}},
-      "grainInEar": {"cell": {"background": "#342821", "numberColor": "#FFDAA5", "subtitleColor": "#FFDAA5", "symbol": "leaf.fill"}, "badge": {"color": "#FFDAA5", "icon": "leaf.fill"}},
-      "summerSolstice": {"cell": {"background": "#342821", "numberColor": "#FFDAA5", "subtitleColor": "#FFDAA5", "symbol": "sun.max"}, "badge": {"color": "#FFDAA5", "icon": "sun.max"}},
-      "minorHeat": {"cell": {"background": "#1D293D", "numberColor": "#A9E2FF", "subtitleColor": "#A9E2FF", "symbol": "sun.max"}, "badge": {"color": "#A9E2FF", "icon": "sun.max"}},
-      "majorHeat": {"cell": {"background": "#332431", "numberColor": "#FFC4A3", "subtitleColor": "#FFC4A3", "symbol": "flame.fill"}, "badge": {"color": "#FFC4A3", "icon": "flame.fill"}},
-      "startOfAutumn": {"cell": {"background": "#342821", "numberColor": "#FFDAA5", "subtitleColor": "#FFDAA5", "symbol": "leaf"}, "badge": {"color": "#FFDAA5", "icon": "leaf"}},
-      "endOfHeat": {"cell": {"background": "#192E2B", "numberColor": "#98F5D1", "subtitleColor": "#98F5D1", "symbol": "wind"}, "badge": {"color": "#98F5D1", "icon": "wind"}},
-      "whiteDew": {"cell": {"background": "#192E2B", "numberColor": "#98F5D1", "subtitleColor": "#98F5D1", "symbol": "drop"}, "badge": {"color": "#98F5D1", "icon": "drop"}},
-      "autumnEquinox": {"cell": {"background": "#332431", "numberColor": "#FFC4A3", "subtitleColor": "#FFC4A3", "symbol": "leaf.fill"}, "badge": {"color": "#FFC4A3", "icon": "leaf.fill"}},
-      "coldDew": {"cell": {"background": "#1D293D", "numberColor": "#A9E2FF", "subtitleColor": "#A9E2FF", "symbol": "drop"}, "badge": {"color": "#A9E2FF", "icon": "drop"}},
-      "frostDescent": {"cell": {"background": "#202640", "numberColor": "#BFDAFF", "subtitleColor": "#BFDAFF", "symbol": "sparkles"}, "badge": {"color": "#BFDAFF", "icon": "sparkles"}},
-      "startOfWinter": {"cell": {"background": "#1D293D", "numberColor": "#A9E2FF", "subtitleColor": "#A9E2FF", "symbol": "wind"}, "badge": {"color": "#A9E2FF", "icon": "wind"}},
-      "xiaoxue": {"cell": {"background": "#202640", "numberColor": "#BFDAFF", "subtitleColor": "#BFDAFF", "symbol": "snowflake"}, "badge": {"color": "#BFDAFF", "icon": "snowflake"}},
-      "majorSnow": {"cell": {"background": "#202640", "numberColor": "#BFDAFF", "subtitleColor": "#BFDAFF", "symbol": "snowflake"}, "badge": {"color": "#BFDAFF", "icon": "snowflake"}},
-      "winterSolstice": {"cell": {"background": "#28223D", "numberColor": "#E9CCFF", "subtitleColor": "#E9CCFF", "symbol": "sun.max"}, "badge": {"color": "#E9CCFF", "icon": "sun.max"}},
-      "minorCold": {"cell": {"background": "#1D293D", "numberColor": "#A9E2FF", "subtitleColor": "#A9E2FF", "symbol": "snowflake"}, "badge": {"color": "#A9E2FF", "icon": "snowflake"}},
-      "majorCold": {"cell": {"background": "#202640", "numberColor": "#BFDAFF", "subtitleColor": "#BFDAFF", "symbol": "wind"}, "badge": {"color": "#BFDAFF", "icon": "wind"}}
+      "startOfSpring": {"cell": {"background": "#192E2B", "numberColor": "#98F5D1", "subtitleColor": "#98F5D1", "symbol": "leaf"}, "badge": {"color": "#98F5D1", "icon": "leaf"},
+        "scene": {
+          "durationMs": 1560, "end": "hold",
+          "palette": {
+            "dayNumber":"#F0FFF7", "daySubtitle":"#D9F5EC", "weekendNumber":"#E6FFBC",
+            "monthTitle":"#E6FFBC", "buttonForeground":"#F0FFF7",
+            "buttonBackground":"#103236", "toolbarBackground":"#0C212A", "accent":"#CBF6A1"
+          },
+          "layers": [
+            {"type":"gradient","colors":["#0C212A","#103236","#164840"]},
+            {"type":"sprouts","colors":["#53D6AC","#CBF6A1"],"startMs":100,"count":10}
+          ],
+          "cues": [{"atMs":300,"target":"monthTitle","effect":"glow"}]
+        }
+      },
+      "rainWater": {"cell": {"background": "#1D293D", "numberColor": "#A9E2FF", "subtitleColor": "#A9E2FF", "symbol": "drop"}, "badge": {"color": "#A9E2FF", "icon": "drop"},
+        "scene": {
+          "durationMs": 1520, "end": "hold",
+          "palette": {
+            "dayNumber":"#F2FBFF", "daySubtitle":"#D9F0FF", "weekendNumber":"#BDF4FF",
+            "monthTitle":"#BDF4FF", "buttonForeground":"#F2FBFF",
+            "buttonBackground":"#172F51", "toolbarBackground":"#0B1A31", "accent":"#9DF5E6"
+          },
+          "layers": [
+            {"type":"gradient","colors":["#0B1A31","#172F51","#153F54"]},
+            {"type":"rain","colors":["#57C8F9","#8587F2","#9DF5E6"],"startMs":100,"count":17}
+          ],
+          "cues": [{"atMs":300,"target":"monthTitle","effect":"glow"}]
+        }
+      },
+      "awakeningOfInsects": {"cell": {"background": "#28223D", "numberColor": "#E9CCFF", "subtitleColor": "#E9CCFF", "symbol": "bolt.fill"}, "badge": {"color": "#E9CCFF", "icon": "bolt.fill"},
+        "scene": {
+          "durationMs": 1510, "end": "hold",
+          "palette": {
+            "dayNumber":"#FFF3FF", "daySubtitle":"#F3DDFB", "weekendNumber":"#FFDB9D",
+            "monthTitle":"#FFDB9D", "buttonForeground":"#FFF3FF",
+            "buttonBackground":"#2B1748", "toolbarBackground":"#110D2B", "accent":"#FFD584"
+          },
+          "layers": [
+            {"type":"gradient","colors":["#110D2B","#2B1748","#3D2253"]},
+            {"type":"aurora","colors":["#AC8AFF","#EA69C6","#FFD584"],"startMs":40,"count":2},
+            {"type":"rain","colors":["#AC8AFF","#EA69C6","#FFD584"],"startMs":180,"count":27}
+          ],
+          "cues": [{"atMs":330,"target":"monthTitle","effect":"glow"}]
+        }
+      },
+      "springEquinox": {"cell": {"background": "#2C2031", "numberColor": "#FFADD6", "subtitleColor": "#FFADD6", "symbol": "sun.max"}, "badge": {"color": "#FFADD6", "icon": "sun.max"},
+        "scene": {
+          "durationMs": 1660, "end": "hold",
+          "palette": {
+            "dayNumber":"#FFF4FA", "daySubtitle":"#FBE2FB", "weekendNumber":"#FFDAAF",
+            "monthTitle":"#FFDAAF", "buttonForeground":"#FFF4FA",
+            "buttonBackground":"#3F204C", "toolbarBackground":"#24162E", "accent":"#FFD3AE"
+          },
+          "layers": [
+            {"type":"gradient","colors":["#24162E","#3F204C","#4F2949"]},
+            {"type":"blossoms","colors":["#F57EB7","#BA90F7","#FFD3AE"],"startMs":110,"count":13}
+          ],
+          "cues": [{"atMs":300,"target":"monthTitle","effect":"glow"}]
+        }
+      },
+      "qingming": {"cell": {"background": "#192E2B", "numberColor": "#98F5D1", "subtitleColor": "#98F5D1", "symbol": "cloud.rain"}, "badge": {"color": "#98F5D1", "icon": "cloud.rain"},
+        "scene": {
+          "durationMs": 1600, "end": "hold",
+          "palette": {
+            "dayNumber":"#F0FFF7", "daySubtitle":"#D9F5EC", "weekendNumber":"#E6FFBC",
+            "monthTitle":"#E6FFBC", "buttonForeground":"#F0FFF7",
+            "buttonBackground":"#103236", "toolbarBackground":"#0C212A", "accent":"#CBF6A1"
+          },
+          "layers": [
+            {"type":"gradient","colors":["#0C212A","#103236","#164840"]},
+            {"type":"waves","colors":["#53D6AC","#3BADD4"],"startMs":110,"count":3},
+            {"type":"rain","colors":["#53D6AC","#3BADD4","#CBF6A1"],"startMs":140,"count":19}
+          ],
+          "cues": [{"atMs":300,"target":"monthTitle","effect":"glow"},{"atMs":510,"target":"selectedDate","effect":"pulse"}]
+        }
+      },
+      "grainRain": {"cell": {"background": "#192E2B", "numberColor": "#98F5D1", "subtitleColor": "#98F5D1", "symbol": "cloud.rain"}, "badge": {"color": "#98F5D1", "icon": "cloud.rain"},
+        "scene": {
+          "durationMs": 1630, "end": "hold",
+          "palette": {
+            "dayNumber":"#F0FFF7", "daySubtitle":"#D9F5EC", "weekendNumber":"#E6FFBC",
+            "monthTitle":"#E6FFBC", "buttonForeground":"#F0FFF7",
+            "buttonBackground":"#103236", "toolbarBackground":"#0C212A", "accent":"#CBF6A1"
+          },
+          "layers": [
+            {"type":"gradient","colors":["#0C212A","#103236","#164840"]},
+            {"type":"rain","colors":["#53D6AC","#3BADD4","#CBF6A1"],"startMs":90,"count":27},
+            {"type":"sprouts","colors":["#53D6AC","#CBF6A1"],"startMs":280,"count":8}
+          ],
+          "cues": [{"atMs":430,"target":"monthTitle","effect":"glow"}]
+        }
+      },
+      "startOfSummer": {"cell": {"background": "#192E2B", "numberColor": "#98F5D1", "subtitleColor": "#98F5D1", "symbol": "sun.max"}, "badge": {"color": "#98F5D1", "icon": "sun.max"},
+        "scene": {
+          "durationMs": 1690, "end": "hold",
+          "palette": {
+            "dayNumber":"#F0FFF7", "daySubtitle":"#D9F5EC", "weekendNumber":"#E6FFBC",
+            "monthTitle":"#E6FFBC", "buttonForeground":"#F0FFF7",
+            "buttonBackground":"#103236", "toolbarBackground":"#0C212A", "accent":"#CBF6A1"
+          },
+          "layers": [
+            {"type":"gradient","colors":["#0C212A","#103236","#164840"]},
+            {"type":"waves","colors":["#53D6AC","#3BADD4"],"startMs":100,"count":3},
+            {"type":"blossoms","colors":["#53D6AC","#3BADD4","#CBF6A1"],"startMs":180,"count":11}
+          ],
+          "cues": [{"atMs":330,"target":"monthTitle","effect":"glow"}]
+        }
+      },
+      "grainFull": {"cell": {"background": "#342821", "numberColor": "#FFDAA5", "subtitleColor": "#FFDAA5", "symbol": "leaf"}, "badge": {"color": "#FFDAA5", "icon": "leaf"},
+        "scene": {
+          "durationMs": 1580, "end": "hold",
+          "palette": {
+            "dayNumber":"#FFF5E9", "daySubtitle":"#FBE3D8", "weekendNumber":"#FFE19D",
+            "monthTitle":"#FFE19D", "buttonForeground":"#FFF5E9",
+            "buttonBackground":"#3E213B", "toolbarBackground":"#1D1528", "accent":"#FFE0A0"
+          },
+          "layers": [
+            {"type":"gradient","colors":["#1D1528","#3E213B","#512A33"]},
+            {"type":"wheat","colors":["#FF915E","#EA558C","#FFE0A0"],"startMs":130,"count":8}
+          ],
+          "cues": [{"atMs":300,"target":"monthTitle","effect":"glow"}]
+        }
+      },
+      "grainInEar": {"cell": {"background": "#342821", "numberColor": "#FFDAA5", "subtitleColor": "#FFDAA5", "symbol": "leaf.fill"}, "badge": {"color": "#FFDAA5", "icon": "leaf.fill"},
+        "scene": {
+          "durationMs": 1700, "end": "hold",
+          "palette": {
+            "dayNumber":"#FFF5E9", "daySubtitle":"#FBE3D8", "weekendNumber":"#FFE19D",
+            "monthTitle":"#FFE19D", "buttonForeground":"#FFF5E9",
+            "buttonBackground":"#3E213B", "toolbarBackground":"#1D1528", "accent":"#FFE0A0"
+          },
+          "layers": [
+            {"type":"gradient","colors":["#1D1528","#3E213B","#512A33"]},
+            {"type":"wheat","colors":["#FF915E","#EA558C","#FFE0A0"],"startMs":100,"count":15},
+            {"type":"dew","colors":["#FF915E","#FFE0A0"],"startMs":290,"count":7}
+          ],
+          "cues": [{"atMs":440,"target":"monthTitle","effect":"glow"}]
+        }
+      },
+      "summerSolstice": {"cell": {"background": "#342821", "numberColor": "#FFDAA5", "subtitleColor": "#FFDAA5", "symbol": "sun.max"}, "badge": {"color": "#FFDAA5", "icon": "sun.max"},
+        "scene": {
+          "durationMs": 1740, "end": "hold",
+          "palette": {
+            "dayNumber":"#FFF5E9", "daySubtitle":"#FBE3D8", "weekendNumber":"#FFE19D",
+            "monthTitle":"#FFE19D", "buttonForeground":"#FFF5E9",
+            "buttonBackground":"#3E213B", "toolbarBackground":"#1D1528", "accent":"#FFE0A0"
+          },
+          "layers": [
+            {"type":"gradient","colors":["#1D1528","#3E213B","#512A33"]},
+            {"type":"sun","colors":["#FF915E","#FFE0A0"],"startMs":120,"count":14}
+          ],
+          "cues": [{"atMs":300,"target":"monthTitle","effect":"glow"},{"atMs":510,"target":"selectedDate","effect":"pulse"}]
+        }
+      },
+      "minorHeat": {"cell": {"background": "#1D293D", "numberColor": "#A9E2FF", "subtitleColor": "#A9E2FF", "symbol": "sun.max"}, "badge": {"color": "#A9E2FF", "icon": "sun.max"},
+        "scene": {
+          "durationMs": 1550, "end": "hold",
+          "palette": {
+            "dayNumber":"#F2FBFF", "daySubtitle":"#D9F0FF", "weekendNumber":"#BDF4FF",
+            "monthTitle":"#BDF4FF", "buttonForeground":"#F2FBFF",
+            "buttonBackground":"#172F51", "toolbarBackground":"#0B1A31", "accent":"#9DF5E6"
+          },
+          "layers": [
+            {"type":"gradient","colors":["#0B1A31","#172F51","#153F54"]},
+            {"type":"waves","colors":["#57C8F9","#8587F2"],"startMs":100,"count":6}
+          ],
+          "cues": [{"atMs":300,"target":"monthTitle","effect":"glow"}]
+        }
+      },
+      "majorHeat": {"cell": {"background": "#332431", "numberColor": "#FFC4A3", "subtitleColor": "#FFC4A3", "symbol": "flame.fill"}, "badge": {"color": "#FFC4A3", "icon": "flame.fill"},
+        "scene": {
+          "durationMs": 1660, "end": "hold",
+          "palette": {
+            "dayNumber":"#FFF5E9", "daySubtitle":"#FFE4DA", "weekendNumber":"#FFDBA3",
+            "monthTitle":"#FFDBA3", "buttonForeground":"#FFF5E9",
+            "buttonBackground":"#492435", "toolbarBackground":"#221626", "accent":"#FFD275"
+          },
+          "layers": [
+            {"type":"gradient","colors":["#221626","#492435","#552C2C"]},
+            {"type":"aurora","colors":["#FF805B","#E66AA5","#FFD275"],"startMs":100,"count":3},
+            {"type":"sun","colors":["#FF805B","#FFD275"],"startMs":180,"count":19}
+          ],
+          "cues": [{"atMs":330,"target":"monthTitle","effect":"glow"}]
+        }
+      },
+      "startOfAutumn": {"cell": {"background": "#342821", "numberColor": "#FFDAA5", "subtitleColor": "#FFDAA5", "symbol": "leaf"}, "badge": {"color": "#FFDAA5", "icon": "leaf"},
+        "scene": {
+          "durationMs": 1550, "end": "hold",
+          "palette": {
+            "dayNumber":"#FFF5E9", "daySubtitle":"#FBE3D8", "weekendNumber":"#FFE19D",
+            "monthTitle":"#FFE19D", "buttonForeground":"#FFF5E9",
+            "buttonBackground":"#3E213B", "toolbarBackground":"#1D1528", "accent":"#FFE0A0"
+          },
+          "layers": [
+            {"type":"gradient","colors":["#1D1528","#3E213B","#512A33"]},
+            {"type":"leaves","colors":["#FF915E","#EA558C","#FFE0A0"],"startMs":110,"count":12}
+          ],
+          "cues": [{"atMs":300,"target":"monthTitle","effect":"glow"}]
+        }
+      },
+      "endOfHeat": {"cell": {"background": "#192E2B", "numberColor": "#98F5D1", "subtitleColor": "#98F5D1", "symbol": "wind"}, "badge": {"color": "#98F5D1", "icon": "wind"},
+        "scene": {
+          "durationMs": 1620, "end": "hold",
+          "palette": {
+            "dayNumber":"#F0FFF7", "daySubtitle":"#D9F5EC", "weekendNumber":"#E6FFBC",
+            "monthTitle":"#E6FFBC", "buttonForeground":"#F0FFF7",
+            "buttonBackground":"#103236", "toolbarBackground":"#0C212A", "accent":"#CBF6A1"
+          },
+          "layers": [
+            {"type":"gradient","colors":["#0C212A","#103236","#164840"]},
+            {"type":"waves","colors":["#53D6AC","#3BADD4"],"startMs":80,"count":3},
+            {"type":"leaves","colors":["#53D6AC","#3BADD4","#CBF6A1"],"startMs":160,"count":10}
+          ],
+          "cues": [{"atMs":310,"target":"monthTitle","effect":"glow"}]
+        }
+      },
+      "whiteDew": {"cell": {"background": "#192E2B", "numberColor": "#98F5D1", "subtitleColor": "#98F5D1", "symbol": "drop"}, "badge": {"color": "#98F5D1", "icon": "drop"},
+        "scene": {
+          "durationMs": 1520, "end": "hold",
+          "palette": {
+            "dayNumber":"#F0FFF7", "daySubtitle":"#D9F5EC", "weekendNumber":"#E6FFBC",
+            "monthTitle":"#E6FFBC", "buttonForeground":"#F0FFF7",
+            "buttonBackground":"#103236", "toolbarBackground":"#0C212A", "accent":"#CBF6A1"
+          },
+          "layers": [
+            {"type":"gradient","colors":["#0C212A","#103236","#164840"]},
+            {"type":"dew","colors":["#53D6AC","#CBF6A1"],"startMs":100,"count":14}
+          ],
+          "cues": [{"atMs":300,"target":"monthTitle","effect":"glow"}]
+        }
+      },
+      "autumnEquinox": {"cell": {"background": "#332431", "numberColor": "#FFC4A3", "subtitleColor": "#FFC4A3", "symbol": "leaf.fill"}, "badge": {"color": "#FFC4A3", "icon": "leaf.fill"},
+        "scene": {
+          "durationMs": 1650, "end": "hold",
+          "palette": {
+            "dayNumber":"#FFF5E9", "daySubtitle":"#FFE4DA", "weekendNumber":"#FFDBA3",
+            "monthTitle":"#FFDBA3", "buttonForeground":"#FFF5E9",
+            "buttonBackground":"#492435", "toolbarBackground":"#221626", "accent":"#FFD275"
+          },
+          "layers": [
+            {"type":"gradient","colors":["#221626","#492435","#552C2C"]},
+            {"type":"leaves","colors":["#FF805B","#E66AA5","#FFD275"],"startMs":100,"count":22}
+          ],
+          "cues": [{"atMs":300,"target":"monthTitle","effect":"glow"}]
+        }
+      },
+      "coldDew": {"cell": {"background": "#1D293D", "numberColor": "#A9E2FF", "subtitleColor": "#A9E2FF", "symbol": "drop"}, "badge": {"color": "#A9E2FF", "icon": "drop"},
+        "scene": {
+          "durationMs": 1500, "end": "hold",
+          "palette": {
+            "dayNumber":"#F2FBFF", "daySubtitle":"#D9F0FF", "weekendNumber":"#BDF4FF",
+            "monthTitle":"#BDF4FF", "buttonForeground":"#F2FBFF",
+            "buttonBackground":"#172F51", "toolbarBackground":"#0B1A31", "accent":"#9DF5E6"
+          },
+          "layers": [
+            {"type":"gradient","colors":["#0B1A31","#172F51","#153F54"]},
+            {"type":"dew","colors":["#57C8F9","#9DF5E6"],"startMs":100,"count":16},
+            {"type":"waves","colors":["#57C8F9","#8587F2"],"startMs":180,"count":3}
+          ],
+          "cues": [{"atMs":330,"target":"monthTitle","effect":"glow"}]
+        }
+      },
+      "frostDescent": {"cell": {"background": "#202640", "numberColor": "#BFDAFF", "subtitleColor": "#BFDAFF", "symbol": "sparkles"}, "badge": {"color": "#BFDAFF", "icon": "sparkles"},
+        "scene": {
+          "durationMs": 1560, "end": "hold",
+          "palette": {
+            "dayNumber":"#F4FAFF", "daySubtitle":"#E0EAFF", "weekendNumber":"#CFF8FF",
+            "monthTitle":"#CFF8FF", "buttonForeground":"#F4FAFF",
+            "buttonBackground":"#20274C", "toolbarBackground":"#0E1731", "accent":"#A0F4FF"
+          },
+          "layers": [
+            {"type":"gradient","colors":["#0E1731","#20274C","#27385D"]},
+            {"type":"dew","colors":["#83B5FF","#A0F4FF"],"startMs":110,"count":11},
+            {"type":"snow","colors":["#83B5FF","#B998FF","#A0F4FF"],"startMs":200,"count":15}
+          ],
+          "cues": [{"atMs":350,"target":"monthTitle","effect":"glow"}]
+        }
+      },
+      "startOfWinter": {"cell": {"background": "#1D293D", "numberColor": "#A9E2FF", "subtitleColor": "#A9E2FF", "symbol": "wind"}, "badge": {"color": "#A9E2FF", "icon": "wind"},
+        "scene": {
+          "durationMs": 1550, "end": "hold",
+          "palette": {
+            "dayNumber":"#F2FBFF", "daySubtitle":"#D9F0FF", "weekendNumber":"#BDF4FF",
+            "monthTitle":"#BDF4FF", "buttonForeground":"#F2FBFF",
+            "buttonBackground":"#172F51", "toolbarBackground":"#0B1A31", "accent":"#9DF5E6"
+          },
+          "layers": [
+            {"type":"gradient","colors":["#0B1A31","#172F51","#153F54"]},
+            {"type":"snow","colors":["#57C8F9","#8587F2","#9DF5E6"],"startMs":100,"count":13}
+          ],
+          "cues": [{"atMs":300,"target":"monthTitle","effect":"glow"}]
+        }
+      },
+      "xiaoxue": {"cell": {"background": "#202640", "numberColor": "#BFDAFF", "subtitleColor": "#BFDAFF", "symbol": "snowflake"}, "badge": {"color": "#BFDAFF", "icon": "snowflake"},
+        "scene": {
+          "durationMs": 1630, "end": "hold",
+          "palette": {
+            "dayNumber":"#F4FAFF", "daySubtitle":"#E0EAFF", "weekendNumber":"#CFF8FF",
+            "monthTitle":"#CFF8FF", "buttonForeground":"#F4FAFF",
+            "buttonBackground":"#20274C", "toolbarBackground":"#0E1731", "accent":"#A0F4FF"
+          },
+          "layers": [
+            {"type":"gradient","colors":["#0E1731","#20274C","#27385D"]},
+            {"type":"snow","colors":["#83B5FF","#B998FF","#A0F4FF"],"startMs":100,"count":23}
+          ],
+          "cues": [{"atMs":300,"target":"monthTitle","effect":"glow"}]
+        }
+      },
+      "majorSnow": {"cell": {"background": "#202640", "numberColor": "#BFDAFF", "subtitleColor": "#BFDAFF", "symbol": "snowflake"}, "badge": {"color": "#BFDAFF", "icon": "snowflake"},
+        "scene": {
+          "durationMs": 1850, "end": "hold",
+          "palette": {
+            "dayNumber":"#F4FAFF", "daySubtitle":"#E0EAFF", "weekendNumber":"#CFF8FF",
+            "monthTitle":"#CFF8FF", "buttonForeground":"#F4FAFF",
+            "buttonBackground":"#20274C", "toolbarBackground":"#0E1731", "accent":"#A0F4FF"
+          },
+          "layers": [
+            {"type":"gradient","colors":["#0E1731","#20274C","#27385D"]},
+            {"type":"aurora","colors":["#83B5FF","#B998FF","#A0F4FF"],"startMs":70,"count":4},
+            {"type":"snow","colors":["#83B5FF","#B998FF","#A0F4FF"],"startMs":130,"count":39}
+          ],
+          "cues": [{"atMs":300,"target":"monthTitle","effect":"glow"},{"atMs":510,"target":"selectedDate","effect":"pulse"}]
+        }
+      },
+      "winterSolstice": {"cell": {"background": "#28223D", "numberColor": "#E9CCFF", "subtitleColor": "#E9CCFF", "symbol": "sun.max"}, "badge": {"color": "#E9CCFF", "icon": "sun.max"},
+        "scene": {
+          "durationMs": 1700, "end": "hold",
+          "palette": {
+            "dayNumber":"#FFF3FF", "daySubtitle":"#F3DDFB", "weekendNumber":"#FFDB9D",
+            "monthTitle":"#FFDB9D", "buttonForeground":"#FFF3FF",
+            "buttonBackground":"#2B1748", "toolbarBackground":"#110D2B", "accent":"#FFD584"
+          },
+          "layers": [
+            {"type":"gradient","colors":["#110D2B","#2B1748","#3D2253"]},
+            {"type":"sun","colors":["#AC8AFF","#FFD584"],"startMs":170,"count":8},
+            {"type":"snow","colors":["#AC8AFF","#EA69C6","#FFD584"],"startMs":260,"count":11}
+          ],
+          "cues": [{"atMs":410,"target":"monthTitle","effect":"glow"},{"atMs":620,"target":"selectedDate","effect":"pulse"}]
+        }
+      },
+      "minorCold": {"cell": {"background": "#1D293D", "numberColor": "#A9E2FF", "subtitleColor": "#A9E2FF", "symbol": "snowflake"}, "badge": {"color": "#A9E2FF", "icon": "snowflake"},
+        "scene": {
+          "durationMs": 1680, "end": "hold",
+          "palette": {
+            "dayNumber":"#F2FBFF", "daySubtitle":"#D9F0FF", "weekendNumber":"#BDF4FF",
+            "monthTitle":"#BDF4FF", "buttonForeground":"#F2FBFF",
+            "buttonBackground":"#172F51", "toolbarBackground":"#0B1A31", "accent":"#9DF5E6"
+          },
+          "layers": [
+            {"type":"gradient","colors":["#0B1A31","#172F51","#153F54"]},
+            {"type":"aurora","colors":["#57C8F9","#8587F2","#9DF5E6"],"startMs":90,"count":2},
+            {"type":"snow","colors":["#57C8F9","#8587F2","#9DF5E6"],"startMs":150,"count":25}
+          ],
+          "cues": [{"atMs":300,"target":"monthTitle","effect":"glow"}]
+        }
+      },
+      "majorCold": {"cell": {"background": "#202640", "numberColor": "#BFDAFF", "subtitleColor": "#BFDAFF", "symbol": "wind"}, "badge": {"color": "#BFDAFF", "icon": "wind"},
+        "scene": {
+          "durationMs": 1760, "end": "hold",
+          "palette": {
+            "dayNumber":"#F4FAFF", "daySubtitle":"#E0EAFF", "weekendNumber":"#CFF8FF",
+            "monthTitle":"#CFF8FF", "buttonForeground":"#F4FAFF",
+            "buttonBackground":"#20274C", "toolbarBackground":"#0E1731", "accent":"#A0F4FF"
+          },
+          "layers": [
+            {"type":"gradient","colors":["#0E1731","#20274C","#27385D"]},
+            {"type":"waves","colors":["#83B5FF","#B998FF"],"startMs":80,"count":4},
+            {"type":"snow","colors":["#83B5FF","#B998FF","#A0F4FF"],"startMs":130,"count":34}
+          ],
+          "cues": [{"atMs":300,"target":"monthTitle","effect":"glow"}]
+        }
+      }
     }
   }
 }
