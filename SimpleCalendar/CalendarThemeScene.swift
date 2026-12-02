@@ -18,7 +18,7 @@ struct CalendarThemeScene: Decodable, Equatable {
 
     struct Layer: Decodable, Equatable {
         enum Kind: String, Decodable {
-            case gradient, fireworks, windowFlower, woodcut
+            case gradient, fireworks, windowFlower, woodcut, diorama
             case lanterns, floatingLanterns, dragonBoat, moon, sun, banners
             case rain, dew, sprouts, blossoms, wheat, waves, leaves, snow, aurora
         }
@@ -27,6 +27,7 @@ struct CalendarThemeScene: Decodable, Equatable {
         let startMs: Int?
         let count: Int?
         let motif: CalendarWoodcutArtwork.Motif?
+        let diorama: CalendarDioramaArtwork.Subject?
 
         private enum CodingKeys: String, CodingKey { case type, colors, startMs, count, motif }
 
@@ -38,6 +39,7 @@ struct CalendarThemeScene: Decodable, Equatable {
             startMs = try values.decodeIfPresent(Int.self, forKey: .startMs)
             count = try values.decodeIfPresent(Int.self, forKey: .count)
             motif = kind == .woodcut ? try values.decode(CalendarWoodcutArtwork.Motif.self, forKey: .motif) : nil
+            diorama = kind == .diorama ? try values.decode(CalendarDioramaArtwork.Subject.self, forKey: .motif) : nil
         }
     }
 
@@ -70,7 +72,7 @@ struct CalendarThemeScene: Decodable, Equatable {
             let layerPath = path + ".layers[\(index)]"
             let countRange: ClosedRange<Int>
             switch layer.type {
-            case .gradient:
+            case .gradient, .diorama:
                 countRange = 1...1
             case .fireworks:
                 countRange = 1...96
@@ -85,7 +87,13 @@ struct CalendarThemeScene: Decodable, Equatable {
             case .moon, .sun, .rain, .dew, .sprouts, .blossoms, .wheat, .leaves, .snow:
                 countRange = 1...40
             }
-            let colorRange = layer.type == .woodcut ? 3...3 : (layer.type == .windowFlower ? 2...3 : 2...6)
+            let colorRange: ClosedRange<Int>
+            switch layer.type {
+            case .diorama: colorRange = 4...4
+            case .woodcut: colorRange = 3...3
+            case .windowFlower: colorRange = 2...3
+            default: colorRange = 2...6
+            }
             guard colorRange.contains(layer.colors.count),
                   (0..<durationMs).contains(layer.startMs ?? 0),
                   (layer.count.map { countRange.contains($0) } ?? true) else {
@@ -258,6 +266,10 @@ struct CalendarThemeSceneView: View {
                     let progress = CGFloat(min(1, localTime / (duration - start)))
                     CalendarWoodcutArtwork.draw(motif, in: context, size: size, colors: colors,
                                                 progress: progress, count: layer.count ?? 10)
+                case .diorama:
+                    guard let subject = layer.diorama else { continue }
+                    let progress = CGFloat(min(1, localTime / (duration - start)))
+                    CalendarDioramaArtwork.draw(subject, in: context, size: size, colors: colors, progress: progress)
                 default:
                     let fraction = min(1, localTime / (duration - start))
                     let progress = CGFloat(1 - pow(1 - fraction, 2))
@@ -364,7 +376,7 @@ struct CalendarThemeSceneView: View {
         case .dragonBoat:
             dragonBoat(in: context, size: size, progress: progress, primary: primary, highlight: highlight,
                        oars: layer.count ?? 4)
-        case .gradient, .fireworks, .windowFlower, .woodcut:
+        case .gradient, .fireworks, .windowFlower, .woodcut, .diorama:
             break
         }
     }

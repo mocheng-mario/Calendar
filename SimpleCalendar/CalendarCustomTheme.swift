@@ -17,11 +17,13 @@ struct CalendarThemeScript: Codable, Identifiable {
 enum CalendarBundledTheme: String, CaseIterable {
     case prism = "CalendarPrismTheme"
     case woodcut = "CalendarWoodcutTheme"
+    case diorama = "CalendarDioramaTheme"
 
     var title: String {
         switch self {
         case .prism: return "四季流光"
         case .woodcut: return "四时版画"
+        case .diorama: return "桌上四季"
         }
     }
 
@@ -44,10 +46,17 @@ enum CalendarBundledTheme: String, CaseIterable {
 }
 
 enum CalendarThemeTypography: String, Decodable {
-    case system, woodcut
+    case system, woodcut, diorama
 
-    var numberDesign: Font.Design { self == .woodcut ? .serif : .default }
-    var numberWeight: Font.Weight { self == .woodcut ? .medium : .regular }
+    var numberDesign: Font.Design {
+        switch self {
+        case .system: return .default
+        case .woodcut: return .serif
+        case .diorama: return .rounded
+        }
+    }
+
+    var numberWeight: Font.Weight { self == .system ? .regular : .medium }
 
     private static let songtiName = NSFont(name: "STSongti-SC-Regular", size: 11)?.fontName
 
