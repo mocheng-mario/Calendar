@@ -278,7 +278,7 @@ struct CalendarPopoverView: View {
             scenePalette: scenePalette, pulse: date == model.selectedDate &&
                 playback.presentation?.hasCue(.selectedDate, effect: .pulse) == true,
             action: {
-                if let scene = rules?.scene(for: day, solarTerm: solarTerm) {
+                if let scene = themeRules?.scene(for: day, solarTerm: solarTerm) {
                     monthEffectDate = date
                     model.select(date)
                     playback.play(scene, reduceMotion: reduceMotion)

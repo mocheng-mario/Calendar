@@ -163,6 +163,15 @@ final class CalendarScenePlayback: ObservableObject {
             presentation = Presentation(id: id, scene: scene, startTime: nil, activeCues: [])
             os_signpost(.event, log: Self.log, name: "Theme Playback Stopped", signpostID: signpost,
                         "host=%{public}@ reason=reduceMotion", host.rawValue as NSString)
+            if scene.end == .restore {
+                let duration = UInt64(scene.durationMs) * 1_000_000
+                playbackTask = Task { [weak self] in
+                    do { try await Task.sleep(nanoseconds: duration) }
+                    catch { return }
+                    guard !Task.isCancelled, let self, self.presentation?.id == id else { return }
+                    self.finish()
+                }
+            }
             return
         }
 
