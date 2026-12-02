@@ -80,11 +80,21 @@ struct CalendarThemeEditor: View {
     }
     private var hasEdits: Bool { selectedScript.map { $0.source != source } ?? false }
     private var isApplied: Bool {
-        selection == .system ? settings.customTheme == nil : settings.customTheme?.source == source
+        isApplied(selection, source: source)
+    }
+    private func isApplied(_ choice: Selection, source: String) -> Bool {
+        if choice == .system { return settings.customTheme == nil }
+        guard settings.customTheme?.source == source else { return false }
+        if let file = settings.appliedThemeFile { return choice == .preset(file) }
+        if case .preset(let id) = choice {
+            return presets.first { $0.id == id }?.bundledTheme != nil
+        }
+        return true
     }
     private var savedScripts: [CalendarThemeScript] {
         settings.themeScripts.filter { script in
-            selection == .saved(script.id) || !presets.contains { $0.script.source == script.source }
+            selection == .saved(script.id) ||
+                !presets.contains { $0.bundledTheme != nil && $0.script.source == script.source }
         }
     }
     private var draftSource: Binding<String> {
@@ -223,11 +233,12 @@ struct CalendarThemeEditor: View {
                 VStack(alignment: .leading, spacing: 4) {
                     themeRow("系统样式", symbol: "calendar", choice: .system, applied: settings.customTheme == nil)
                     ForEach(presets) { preset in
-                        themeRow(preset.script.name, symbol: "sparkles", choice: .preset(preset.id),
-                                 applied: settings.customTheme?.source == preset.script.source)
+                        themeRow(preset.script.name, symbol: preset.bundledTheme == nil ? "doc" : "sparkles",
+                                 choice: .preset(preset.id), applied: isApplied(.preset(preset.id), source: preset.script.source))
+                            .help(preset.bundledTheme == nil ? preset.id.path : preset.script.name)
                     }
                     ForEach(savedScripts) { script in
-                        let applied = settings.customTheme?.source == script.source
+                        let applied = isApplied(.saved(script.id), source: script.source)
                         themeRow(script.name, symbol: "doc", choice: .saved(script.id), applied: applied)
                             .contextMenu {
                                 Button("移除主题…", role: .destructive) { removal = script }
@@ -248,12 +259,13 @@ struct CalendarThemeEditor: View {
                 }
                 Spacer()
                 Menu {
+                    Button("打开主题文件夹", action: openThemeFolder)
                     Button("选择主题文件夹…") {
                         importingThemeFolder = true
                         showingThemeImporter = true
                     }
-                    if let folder = settings.themeFolder {
-                        Button("停用「\(folder.lastPathComponent)」") {
+                    if settings.themeFolder != nil {
+                        Button("使用默认主题文件夹") {
                             refreshThemes(from: nil, updatingFolder: true)
                         }
                     }
@@ -273,7 +285,7 @@ struct CalendarThemeEditor: View {
                         .labelStyle(.iconOnly)
                 }
                 .fixedSize()
-                .help(settings.themeFolder?.path ?? "选择主题文件夹")
+                .help((settings.themeFolder ?? settings.defaultThemeFolder)?.path ?? "主题文件夹")
             }
             Divider()
             Text("日历强调色").font(.headline)
@@ -759,13 +771,14 @@ struct CalendarThemeEditor: View {
     }
 
     private enum ThemeFileError: LocalizedError {
-        case unsupportedFile, tooLarge, invalidEncoding
+        case unsupportedFile, tooLarge, invalidEncoding, folderUnavailable
 
         var errorDescription: String? {
             switch self {
             case .unsupportedFile: return "请选择一个 v2 .json 主题文件。"
             case .tooLarge: return "主题配置最大为 64 KB。"
             case .invalidEncoding: return "主题文件需要使用 UTF-8 编码。"
+            case .folderUnavailable: return "无法打开主题文件夹。"
             }
         }
     }
@@ -799,23 +812,25 @@ struct CalendarThemeEditor: View {
 
     private static func folderPresets(from folder: URL, merging bundled: [Preset]) throws
         -> (presets: [Preset], skipped: Int) {
+        let granted = folder.startAccessingSecurityScopedResource()
+        defer { if granted { folder.stopAccessingSecurityScopedResource() } }
         let files = try FileManager.default.contentsOfDirectory(
             at: folder, includingPropertiesForKeys: [.isRegularFileKey], options: [.skipsHiddenFiles]
         ).filter { $0.pathExtension.lowercased() == "json" }
             .sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
 
         var presets = bundled
-        var sources = Set(bundled.map(\.script.source))
         var skipped = 0
         for file in files {
+            let id = file.standardizedFileURL
+            guard !bundled.contains(where: { $0.id == id }) else { continue }
             guard let source = try? readThemeSource(from: file),
                   let theme = try? CalendarCustomTheme(source: source) else {
                 skipped += 1
                 continue
             }
-            guard sources.insert(source).inserted else { continue }
             let name = bundled.contains { $0.script.name == theme.name } ? "\(theme.name)（文件夹）" : theme.name
-            presets.append(Preset(id: file.standardizedFileURL, script: CalendarThemeScript(name: name, source: source)))
+            presets.append(Preset(id: id, script: CalendarThemeScript(name: name, source: source)))
         }
         return (presets, skipped)
     }
@@ -823,9 +838,23 @@ struct CalendarThemeEditor: View {
     private func selectThemeFolder(_ result: Result<URL, Error>) {
         do {
             let folder = try result.get()
-            let granted = folder.startAccessingSecurityScopedResource()
-            defer { if granted { folder.stopAccessingSecurityScopedResource() } }
             refreshThemes(from: folder, updatingFolder: true)
+        } catch {
+            self.error = error.localizedDescription
+        }
+    }
+
+    private func themeDirectory(for folder: URL?) throws -> URL {
+        if let folder { return folder }
+        guard let directory = settings.defaultThemeFolder else { throw ThemeFileError.folderUnavailable }
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        return directory
+    }
+
+    private func openThemeFolder() {
+        do {
+            let directory = try themeDirectory(for: settings.themeFolder)
+            guard NSWorkspace.shared.open(directory) else { throw ThemeFileError.folderUnavailable }
         } catch {
             self.error = error.localizedDescription
         }
@@ -838,21 +867,21 @@ struct CalendarThemeEditor: View {
         var refreshed = bundled
         var skipped = 0
         var folderError: String?
-        if let folder {
-            do {
-                (refreshed, skipped) = try Self.folderPresets(from: folder, merging: bundled)
-            } catch {
-                folderError = "无法读取主题文件夹「\(folder.lastPathComponent)」。\(error.localizedDescription)"
-                if !initialLoad {
-                    self.error = folderError
-                    return
-                }
+        do {
+            let directory = try themeDirectory(for: folder)
+            (refreshed, skipped) = try Self.folderPresets(from: directory, merging: bundled)
+        } catch {
+            folderError = "读取主题文件夹失败。\(error.localizedDescription)"
+            if !initialLoad {
+                self.error = folderError
+                return
             }
         }
 
-        presets = refreshed
-        if updatingFolder { settings.themeFolder = folder }
         do {
+            let update = try refreshAppliedFile(in: &refreshed)
+            presets = refreshed
+            if updatingFolder { settings.themeFolder = folder }
             let applied = try appliedThemeChoice()
             if initialLoad || (previous != nil && selectedScript == nil) {
                 drafts[selection] = edited ? source : nil
@@ -866,22 +895,47 @@ struct CalendarThemeEditor: View {
                 error = nil
             }
             if let folderError { error = folderError }
-            if skipped > 0 {
-                status = "主题已刷新，跳过 \(skipped) 个无效主题文件。"
-            } else if edited, hasEdits {
-                status = "主题已刷新，保留未应用的脚本修改。"
-            } else if !initialLoad {
-                status = "主题已刷新。"
-            }
+            var messages = update.map { [$0] } ?? []
+            if skipped > 0 { messages.append("跳过 \(skipped) 个无效主题文件。") }
+            if edited, hasEdits { messages.append("保留未应用的 JSON 修改。") }
+            if !messages.isEmpty { status = messages.joined() }
+            else if !initialLoad { status = "主题已刷新。" }
         } catch {
             self.error = error.localizedDescription
         }
     }
 
+    private func refreshAppliedFile(in refreshed: inout [Preset]) throws -> String? {
+        guard let active = settings.customTheme else { return nil }
+        if let file = settings.appliedThemeFile {
+            guard let preset = refreshed.first(where: { $0.id == file }) else {
+                refreshed.append(Preset(id: file, script: CalendarThemeScript(name: active.name + "（上次版本）",
+                                                                             source: active.source)))
+                return "当前主题文件不可用，保留上次应用的版本。"
+            }
+            guard preset.script.source != active.source else { return nil }
+            let theme = try CalendarCustomTheme(source: preset.script.source)
+            try settings.applyCustomTheme(theme, bundled: nil, file: file)
+            return "正在使用的主题已更新。"
+        }
+
+        // Earlier versions saved only the source. Link it only when the file match is unambiguous.
+        let matches = refreshed.filter { $0.script.source == active.source }
+        if matches.count == 1, let preset = matches.first, preset.bundledTheme == nil,
+           !settings.themeScripts.contains(where: { $0.source == active.source }) {
+            try settings.applyCustomTheme(active, bundled: nil, file: preset.id)
+        }
+        return nil
+    }
+
     private func appliedThemeChoice() throws -> Selection {
         guard let active = settings.customTheme else { return .system }
-        if let existing = choice(for: active.source) { return existing }
-        // 文件更新或移除后，仍保留实际使用中的脚本。
+        if let file = settings.appliedThemeFile { return .preset(file) }
+        if let bundled = presets.first(where: { $0.bundledTheme != nil && $0.script.source == active.source }) {
+            return .preset(bundled.id)
+        }
+        if let saved = settings.themeScripts.first(where: { $0.source == active.source }) { return .saved(saved.id) }
+        // Keep an applied snapshot whose original source could not be identified.
         let script = CalendarThemeScript(name: active.name + "（已应用副本）", source: active.source)
         try settings.saveThemeScript(script)
         return .saved(script.id)
@@ -970,7 +1024,7 @@ struct CalendarThemeEditor: View {
 
     private func save(_ theme: CalendarCustomTheme) {
         do {
-            let existing = choice(for: theme.source)
+            let existing = selectedScript?.source == theme.source ? selection : choice(for: theme.source)
             let script: CalendarThemeScript?
             if existing == nil, let selectedScript {
                 switch selection {
@@ -982,8 +1036,9 @@ struct CalendarThemeEditor: View {
             } else {
                 script = nil
             }
-            let bundled = presets.first { $0.script.source == theme.source }?.bundledTheme
-            try settings.applyCustomTheme(theme, bundled: bundled, saving: script)
+            let preset = presets.first { existing == .preset($0.id) }
+            try settings.applyCustomTheme(theme, bundled: preset?.bundledTheme,
+                                          file: preset?.bundledTheme == nil ? preset?.id : nil, saving: script)
             drafts[selection] = nil
             if let next = existing ?? script.map({ .saved($0.id) }) { selection = next }
             status = "主题已应用。"
