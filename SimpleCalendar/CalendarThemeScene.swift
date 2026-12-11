@@ -9,6 +9,8 @@ struct CalendarThemeScene: Decodable, Equatable {
         let dayNumber: String
         let daySubtitle: String
         let weekendNumber: String?
+        let dayBackdrop: String?
+        let selectedDateBackground: String?
         let monthTitle: String
         let buttonForeground: String
         let buttonBackground: String
@@ -19,6 +21,7 @@ struct CalendarThemeScene: Decodable, Equatable {
     struct Layer: Decodable, Equatable {
         enum Kind: String, Decodable {
             case gradient, fireworks, windowFlower, woodcut, diorama
+            case handDrawn
             case lanterns, floatingLanterns, dragonBoat, moon, sun, banners
             case rain, dew, sprouts, blossoms, wheat, waves, leaves, snow, aurora
         }
@@ -28,6 +31,7 @@ struct CalendarThemeScene: Decodable, Equatable {
         let count: Int?
         let motif: CalendarWoodcutArtwork.Motif?
         let diorama: CalendarDioramaArtwork.Subject?
+        let handDrawn: CalendarHandDrawnArtwork.Subject?
 
         private enum CodingKeys: String, CodingKey { case type, colors, startMs, count, motif }
 
@@ -40,6 +44,7 @@ struct CalendarThemeScene: Decodable, Equatable {
             count = try values.decodeIfPresent(Int.self, forKey: .count)
             motif = kind == .woodcut ? try values.decode(CalendarWoodcutArtwork.Motif.self, forKey: .motif) : nil
             diorama = kind == .diorama ? try values.decode(CalendarDioramaArtwork.Subject.self, forKey: .motif) : nil
+            handDrawn = kind == .handDrawn ? try values.decode(CalendarHandDrawnArtwork.Subject.self, forKey: .motif) : nil
         }
     }
 
@@ -65,14 +70,15 @@ struct CalendarThemeScene: Decodable, Equatable {
             throw CalendarThemeError.invalid("\(path) 需要从首帧显示底色。请将 gradient 图层放在第一项。")
         }
         try CalendarThemeRules.validateColors([
-            palette.dayNumber, palette.daySubtitle, palette.weekendNumber, palette.monthTitle,
+            palette.dayNumber, palette.daySubtitle, palette.weekendNumber, palette.dayBackdrop,
+            palette.selectedDateBackground, palette.monthTitle,
             palette.buttonForeground, palette.buttonBackground, palette.toolbarBackground, palette.accent
         ], at: path + ".palette")
         for (index, layer) in layers.enumerated() {
             let layerPath = path + ".layers[\(index)]"
             let countRange: ClosedRange<Int>
             switch layer.type {
-            case .gradient, .diorama:
+            case .gradient, .diorama, .handDrawn:
                 countRange = 1...1
             case .fireworks:
                 countRange = 1...96
@@ -91,6 +97,7 @@ struct CalendarThemeScene: Decodable, Equatable {
             switch layer.type {
             case .diorama: colorRange = 4...4
             case .woodcut: colorRange = 3...3
+            case .handDrawn: colorRange = 6...6
             case .windowFlower: colorRange = 2...3
             default: colorRange = 2...6
             }
@@ -279,6 +286,10 @@ struct CalendarThemeSceneView: View {
                     guard let subject = layer.diorama else { continue }
                     let progress = CGFloat(min(1, localTime / (duration - start)))
                     CalendarDioramaArtwork.draw(subject, in: context, size: size, colors: colors, progress: progress)
+                case .handDrawn:
+                    guard let subject = layer.handDrawn else { continue }
+                    let progress = CGFloat(min(1, localTime / (duration - start)))
+                    CalendarHandDrawnArtwork.draw(subject, in: context, size: size, progress: progress, colors: colors)
                 default:
                     let fraction = min(1, localTime / (duration - start))
                     let progress = CGFloat(1 - pow(1 - fraction, 2))
@@ -385,7 +396,7 @@ struct CalendarThemeSceneView: View {
         case .dragonBoat:
             dragonBoat(in: context, size: size, progress: progress, primary: primary, highlight: highlight,
                        oars: layer.count ?? 4)
-        case .gradient, .fireworks, .windowFlower, .woodcut, .diorama:
+        case .gradient, .fireworks, .windowFlower, .woodcut, .diorama, .handDrawn:
             break
         }
     }

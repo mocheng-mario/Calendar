@@ -23,6 +23,7 @@
 		AC1000000000000000000031 /* CalendarCustomTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC1000000000000000000032 /* CalendarCustomTheme.swift */; };
 		AC1000000000000000000041 /* CalendarThemeScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC1000000000000000000042 /* CalendarThemeScene.swift */; };
 		AC1000000000000000000043 /* CalendarWoodcutArtwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC1000000000000000000044 /* CalendarWoodcutArtwork.swift */; };
+		AC1000000000000000000053 /* CalendarHandDrawnArtwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC1000000000000000000054 /* CalendarHandDrawnArtwork.swift */; };
 		AC1000000000000000000045 /* CalendarDioramaArtwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC1000000000000000000046 /* CalendarDioramaArtwork.swift */; };
 		AC1000000000000000000047 /* CalendarDioramaTheme.json in Resources */ = {isa = PBXBuildFile; fileRef = AC1000000000000000000048 /* CalendarDioramaTheme.json */; };
 		AC1000000000000000000033 /* CalendarThemeEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC1000000000000000000034 /* CalendarThemeEditor.swift */; };
@@ -47,6 +48,7 @@
 		AC1000000000000000000032 /* CalendarCustomTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarCustomTheme.swift; sourceTree = "<group>"; };
 		AC1000000000000000000042 /* CalendarThemeScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarThemeScene.swift; sourceTree = "<group>"; };
 		AC1000000000000000000044 /* CalendarWoodcutArtwork.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarWoodcutArtwork.swift; sourceTree = "<group>"; };
+		AC1000000000000000000054 /* CalendarHandDrawnArtwork.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarHandDrawnArtwork.swift; sourceTree = "<group>"; };
 		AC1000000000000000000046 /* CalendarDioramaArtwork.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarDioramaArtwork.swift; sourceTree = "<group>"; };
 		AC1000000000000000000048 /* CalendarDioramaTheme.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; name = CalendarDioramaTheme.json; path = Themes/CalendarDioramaTheme.json; sourceTree = SOURCE_ROOT; };
 		AC1000000000000000000034 /* CalendarThemeEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarThemeEditor.swift; sourceTree = "<group>"; };
@@ -92,6 +94,7 @@
 				AC1000000000000000000032 /* CalendarCustomTheme.swift */,
 				AC1000000000000000000042 /* CalendarThemeScene.swift */,
 				AC1000000000000000000044 /* CalendarWoodcutArtwork.swift */,
+				AC1000000000000000000054 /* CalendarHandDrawnArtwork.swift */,
 				AC1000000000000000000046 /* CalendarDioramaArtwork.swift */,
 				AC1000000000000000000048 /* CalendarDioramaTheme.json */,
 				AC1000000000000000000034 /* CalendarThemeEditor.swift */,
@@ -223,6 +226,7 @@
 				AC1000000000000000000031 /* CalendarCustomTheme.swift in Sources */,
 				AC1000000000000000000041 /* CalendarThemeScene.swift in Sources */,
 				AC1000000000000000000043 /* CalendarWoodcutArtwork.swift in Sources */,
+				AC1000000000000000000053 /* CalendarHandDrawnArtwork.swift in Sources */,
 				AC1000000000000000000045 /* CalendarDioramaArtwork.swift in Sources */,
 				AC1000000000000000000033 /* CalendarThemeEditor.swift in Sources */,
 				AC1000000000000000000019 /* SettingsView.swift in Sources */,
