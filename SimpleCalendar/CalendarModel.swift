@@ -57,6 +57,7 @@ final class CalendarModel: ObservableObject {
     }
 
     func select(_ date: Date) {
+        guard selectedDate != date else { return }
         selectedDate = date
     }
 

@@ -56,6 +56,7 @@ struct CalendarThemeScene: Decodable, Equatable {
         let effect: Effect
     }
 
+    let localVideo: CalendarLocalClip?
     let durationMs: Int
     let end: End
     let palette: Palette
@@ -130,6 +131,10 @@ final class CalendarScenePlayback: ObservableObject {
         var startTime: TimeInterval?
         var activeCues: [CalendarThemeScene.Cue]
 
+        func movieRequest(bookmark: Data, reduceMotion: Bool) -> CalendarMovieRequest? {
+            scene.localVideo.map { CalendarMovieRequest(id: id, clip: $0, bookmark: bookmark, reduceMotion: reduceMotion) }
+        }
+
         var time: TimeInterval {
             let duration = Double(scene.durationMs) / 1000
             return startTime.map { min(duration, ProcessInfo.processInfo.systemUptime - $0) } ?? duration
@@ -159,7 +164,7 @@ final class CalendarScenePlayback: ObservableObject {
 
     func play(_ scene: CalendarThemeScene, reduceMotion: Bool) {
         guard isVisible else { return }
-        release(.replaced)
+        endWork(.replaced) // Replace in one publication; never send the grid through "no scene" in between.
         let id = UUID()
         let signpost = OSSignpostID(log: Self.log)
         signpostID = signpost
@@ -208,10 +213,15 @@ final class CalendarScenePlayback: ObservableObject {
     }
 
     func release(_ reason: Exit) {
+        guard presentation != nil || playbackTask != nil || signpostID != nil else { return }
+        endWork(reason)
+        if presentation != nil { presentation = nil }
+    }
+
+    private func endWork(_ reason: Exit) {
         let wasPlaying = presentation?.startTime != nil
         playbackTask?.cancel()
         playbackTask = nil
-        presentation = nil
         if let signpostID {
             if wasPlaying {
                 os_signpost(.event, log: Self.log, name: "Theme Playback Stopped", signpostID: signpostID,
@@ -241,12 +251,38 @@ final class CalendarScenePlayback: ObservableObject {
     }
 }
 
+/// The enclosing month card already owns its background. An idle/loading movie surface is
+/// transparent here; it must not paint a different occasion's color or a catalogue-wide tint.
+struct CalendarMonthStage: View {
+    let presentation: CalendarScenePlayback.Presentation?
+    let containsLocalMovies: Bool
+    let request: CalendarMovieRequest?
+    var body: some View {
+        ZStack {
+            if let presentation, presentation.scene.localVideo == nil {
+                CalendarThemeSceneView(presentation: presentation)
+            }
+            if containsLocalMovies {
+                CalendarLocalMovieView(request: request) {
+                    if let presentation, presentation.scene.localVideo != nil {
+                        CalendarThemeSceneView(presentation: presentation)
+                    }
+                }
+            }
+        }
+        .allowsHitTesting(false).accessibilityHidden(true)
+    }
+}
+
 struct CalendarThemeSceneView: View {
     let presentation: CalendarScenePlayback.Presentation
 
     var body: some View {
         Group {
-            if presentation.startTime != nil {
+            if presentation.scene.localVideo != nil {
+                // Called only for a confirmed missing/unreadable clip, not while the next clip loads.
+                canvas(at: Double(presentation.scene.durationMs) / 1000)
+            } else if presentation.startTime != nil {
                 TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: false)) { _ in
                     canvas(at: presentation.time)
                 }
@@ -672,6 +708,15 @@ struct CalendarThemeSceneView: View {
 }
 
 extension View {
+    func calendarSceneDateBackground(_ palette: CalendarThemeScene.Palette?) -> some View {
+        modifier(CalendarDatePlate(palette: palette))
+    }
+
+    /// Keep the month heading legible without painting a strip across the movie.
+    func calendarMovieHeading(_ palette: CalendarThemeScene.Palette?) -> some View {
+        modifier(CalendarMovieHeadingPlate(palette: palette))
+    }
+
     @ViewBuilder
     func calendarSceneButton(_ palette: CalendarThemeScene.Palette?, glow: Bool, bordered: Bool = false) -> some View {
         if let palette {
@@ -684,7 +729,37 @@ extension View {
     }
 }
 
+private struct CalendarDatePlate: ViewModifier {
+    let palette: CalendarThemeScene.Palette?
+    @Environment(\.calendarMoviePlateOpacity) private var movieOpacity
+    @ViewBuilder func body(content: Content) -> some View {
+        if let alpha = movieOpacity, let palette,
+           let plate = Color(themeHex: palette.dayBackdrop ?? palette.toolbarBackground) {
+            // A small contrasting edge protects the characters when the user removes their backing.
+            content.shadow(color: plate.opacity(1 - alpha), radius: 1)
+                .padding(.horizontal, 4)
+                .background(plate.opacity(alpha), in: RoundedRectangle(cornerRadius: 5))
+        } else if let plate = Color(themeHex: palette?.dayBackdrop) {
+            content.padding(.horizontal, 4)
+                .background(plate.opacity(0.86), in: RoundedRectangle(cornerRadius: 5))
+        } else { content }
+    }
+}
+
+private struct CalendarMovieHeadingPlate: ViewModifier {
+    let palette: CalendarThemeScene.Palette?
+    @Environment(\.calendarMoviePlateOpacity) private var opacity
+    @ViewBuilder func body(content: Content) -> some View {
+        if let opacity, let plate = Color(themeHex: palette?.toolbarBackground) {
+            content.shadow(color: plate.opacity(1 - opacity), radius: 1)
+                .background { RoundedRectangle(cornerRadius: 5).fill(plate.opacity(opacity))
+                    .padding(.horizontal, -3).padding(.vertical, -1) }
+        } else { content }
+    }
+}
+
 struct CalendarSceneButtonStyle: ButtonStyle {
+    @Environment(\.calendarMoviePlateOpacity) private var movieOpacity
     let palette: CalendarThemeScene.Palette
     let glow: Bool
 
@@ -692,9 +767,10 @@ struct CalendarSceneButtonStyle: ButtonStyle {
         let accent = Color(themeHex: palette.accent) ?? .accentColor
         return configuration.label
             .foregroundStyle(Color(themeHex: palette.buttonForeground) ?? .primary)
+            .shadow(color: (Color(themeHex: palette.buttonBackground) ?? .clear).opacity(1 - (movieOpacity ?? 1)), radius: 1)
             .padding(.horizontal, 5)
             .padding(.vertical, 2)
-            .background((Color(themeHex: palette.buttonBackground) ?? .clear).opacity(configuration.isPressed ? 0.64 : 1),
+            .background((Color(themeHex: palette.buttonBackground) ?? .clear).opacity((movieOpacity ?? 1) * (configuration.isPressed ? 0.64 : 1)),
                         in: RoundedRectangle(cornerRadius: 5))
             .overlay {
                 RoundedRectangle(cornerRadius: 5).strokeBorder(accent.opacity(glow ? 0.94 : 0.28))

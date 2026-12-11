@@ -104,15 +104,20 @@ struct SettingsView: View {
 
     private var appearance: some View {
         HStack(alignment: .top, spacing: 16) {
-            VStack(alignment: .leading, spacing: 13) {
-                Text("菜单栏预览").font(.headline)
-                clockPreview
-                if settings.clockFields.contains(where: { $0.field == .custom && $0.isEnabled }) {
-                    TextField("自定义格式", text: $settings.customClockFormat, prompt: Text("yyyy-MM-dd HH:mm"))
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("菜单栏预览").font(.headline)
+                    clockPreview
+                    if settings.clockFields.contains(where: { $0.field == .custom && $0.isEnabled }) {
+                        TextField("自定义格式", text: $settings.customClockFormat, prompt: Text("yyyy-MM-dd HH:mm"))
+                    }
+                    Divider()
+                    calendarLayoutSettings
+                    Divider()
+                    calendarLookSettings
                 }
-
-                Divider()
-                calendarLayoutSettings
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.trailing, 4)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -133,6 +138,45 @@ struct SettingsView: View {
         }
         .padding(18)
         .frame(maxHeight: .infinity, alignment: .top)
+    }
+
+    private var calendarLookSettings: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 12) {
+                Text("日历强调色").font(.headline)
+                HStack(spacing: 9) {
+                    ForEach(CalendarTheme.allCases) { theme in
+                        Button { settings.theme = theme } label: {
+                            Circle()
+                                .fill(theme.fill)
+                                .frame(width: 23, height: 23)
+                                .overlay {
+                                    if settings.theme == theme {
+                                        Image(systemName: "checkmark")
+                                            .font(.system(size: 10, weight: .bold))
+                                            .foregroundStyle(Color(hex: 0x20242A))
+                                    }
+                                }
+                        }
+                        .buttonStyle(.plain)
+                        .help("\(theme.label) · 立即生效")
+                        .accessibilityLabel(Text(theme.label))
+                        .accessibilityAddTraits(settings.theme == theme ? .isSelected : [])
+                    }
+                }
+            }
+            HStack(spacing: 8) {
+                Text("日期底板不透明度").fixedSize()
+                Slider(value: Binding(get: { Double(settings.movieBackdropPercent) },
+                                      set: { settings.setMovieBackdropPercent(Int($0.rounded())) }),
+                       in: 0...100, step: 1)
+                    .accessibilityLabel("自定义资源的日期底板不透明度")
+                    .accessibilityValue("\(settings.movieBackdropPercent)%")
+                Text("\(settings.movieBackdropPercent)%").monospacedDigit().frame(width: 40, alignment: .trailing)
+            }
+            Text("仅用于自定义资源：0% 露出视频或图片，100% 使用实色文字底板。")
+                .font(.caption).foregroundStyle(.secondary)
+        }
     }
 
     private var calendarLayoutSettings: some View {

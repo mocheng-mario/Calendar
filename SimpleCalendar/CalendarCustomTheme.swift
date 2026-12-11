@@ -6,21 +6,32 @@ struct CalendarThemeScript: Codable, Identifiable {
     let id: UUID
     let name: String
     let source: String
+    let showInApp: Bool
+
+    private enum CodingKeys: String, CodingKey { case id, name, source }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(id: try c.decode(UUID.self, forKey: .id), name: try c.decode(String.self, forKey: .name),
+                  source: try c.decode(String.self, forKey: .source))
+    }
 
     init(id: UUID = UUID(), name: String, source: String) {
         self.id = id
         self.name = name
         self.source = source
+        self.showInApp = (try? CalendarThemeVisibility.declared(source)) ?? false
     }
 }
 
 enum CalendarBundledTheme: String, CaseIterable {
+    case localVideo = "CalendarLocalVideoTheme"
     case prism = "CalendarPrismTheme"
     case woodcut = "CalendarWoodcutTheme"
     case diorama = "CalendarDioramaTheme"
 
     var title: String {
         switch self {
+        case .localVideo: return "自定义资源"
         case .prism: return "四季流光"
         case .woodcut: return "四时版画"
         case .diorama: return "桌上四季"
@@ -38,6 +49,8 @@ enum CalendarBundledTheme: String, CaseIterable {
     static func matchingPreviousFingerprint(_ fingerprint: String) -> Self? {
         // Only upgrade exact copies of the bundled v2 presets that were saved without a resource ID.
         switch fingerprint {
+        case "81492b6e65f35a1cb240ae6ac8b6935a8ee98dd0b9d2d4a2211a1a7a0a93725e",
+             "b851b9029e1256adb6298519e7b441a542634135a4dc437b50dac9bc4592a154": return .localVideo
         case "df902ba7fcaa71edcb4ea626adf069d391415f8b488eb9b63a76f9b855eb85b4": return .prism
         case "58b6f9288cccee05b22cfd35ca6dc86a34123e19189ecb9d4dbdde9c318d9f93": return .woodcut
         default: return nil
@@ -73,6 +86,7 @@ struct CalendarCustomTheme: Equatable {
 
     let source: String
     let name: String
+    let showInApp: Bool
     let typography: CalendarThemeTypography
     private let light: CalendarThemeRules
     private let dark: CalendarThemeRules
@@ -117,6 +131,7 @@ struct CalendarCustomTheme: Equatable {
         try document.dark.validate("dark")
         self.source = source
         self.name = name
+        self.showInApp = try CalendarThemeVisibility.declared(source)
         self.typography = document.typography ?? .system
         self.light = document.light
         self.dark = document.dark
@@ -187,6 +202,7 @@ struct CalendarThemeRules: Decodable, Equatable {
         let row: RowStyle?
     }
 
+    let containsLocalMovies: Bool
     let festivals: [String: OccasionStyle]
     let solarTerms: [String: OccasionStyle]
     let schedules: [ScheduleRule]
@@ -198,6 +214,10 @@ struct CalendarThemeRules: Decodable, Equatable {
         festivals = try values.decodeIfPresent([String: OccasionStyle].self, forKey: .festivals) ?? [:]
         solarTerms = try values.decodeIfPresent([String: OccasionStyle].self, forKey: .solarTerms) ?? [:]
         schedules = try values.decodeIfPresent([ScheduleRule].self, forKey: .schedules) ?? []
+        // Only retain the playback surface. A catalogue does not define a default card palette.
+        containsLocalMovies = [festivals, solarTerms].contains { entries in
+            entries.values.contains { $0.scene?.localVideo != nil }
+        }
     }
 
     var identifiedSchedules: [(id: String, rule: ScheduleRule)] {
@@ -277,6 +297,11 @@ struct CalendarThemeRules: Decodable, Equatable {
                 try Self.validateCell(style.cell, at: rule)
                 try Self.validateColors([style.badge?.color], at: rule)
                 try Self.validateSymbol(style.badge?.icon, at: rule)
+                if let clip = style.scene?.localVideo {
+                    guard clip.validID, clip.group.rawValue == group, clip.id == id, style.scene?.end == .hold else {
+                        throw CalendarThemeError.invalid("\(rule).scene.localVideo 须与本条节日或节气规则匹配，并使用 hold。")
+                    }
+                }
                 try style.scene?.validate(rule + ".scene")
             }
         }

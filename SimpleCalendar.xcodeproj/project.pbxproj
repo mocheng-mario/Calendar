@@ -23,13 +23,37 @@
 		AC1000000000000000000031 /* CalendarCustomTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC1000000000000000000032 /* CalendarCustomTheme.swift */; };
 		AC1000000000000000000041 /* CalendarThemeScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC1000000000000000000042 /* CalendarThemeScene.swift */; };
 		AC1000000000000000000043 /* CalendarWoodcutArtwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC1000000000000000000044 /* CalendarWoodcutArtwork.swift */; };
-		AC1000000000000000000053 /* CalendarHandDrawnArtwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC1000000000000000000054 /* CalendarHandDrawnArtwork.swift */; };
 		AC1000000000000000000045 /* CalendarDioramaArtwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC1000000000000000000046 /* CalendarDioramaArtwork.swift */; };
 		AC1000000000000000000047 /* CalendarDioramaTheme.json in Resources */ = {isa = PBXBuildFile; fileRef = AC1000000000000000000048 /* CalendarDioramaTheme.json */; };
 		AC1000000000000000000033 /* CalendarThemeEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC1000000000000000000034 /* CalendarThemeEditor.swift */; };
 		AC1000000000000000000039 /* CalendarPrismTheme.json in Resources */ = {isa = PBXBuildFile; fileRef = AC100000000000000000003A /* CalendarPrismTheme.json */; };
 		AC100000000000000000003B /* CalendarWoodcutTheme.json in Resources */ = {isa = PBXBuildFile; fileRef = AC100000000000000000003C /* CalendarWoodcutTheme.json */; };
+		AC1000000000000000000053 /* CalendarHandDrawnArtwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC1000000000000000000054 /* CalendarHandDrawnArtwork.swift */; };
+		F27100000000000000000011 /* CalendarLocalMovie.swift in Sources */ = {isa = PBXBuildFile; fileRef = F27100000000000000000001 /* CalendarLocalMovie.swift */; };
+		C73100000000000000000011 /* CalendarThemeVisibility.swift in Sources */ = {isa = PBXBuildFile; fileRef = C73100000000000000000001 /* CalendarThemeVisibility.swift */; };
+		F27100000000000000000012 /* CalendarLocalVideoTheme.json in Resources */ = {isa = PBXBuildFile; fileRef = F27100000000000000000002 /* CalendarLocalVideoTheme.json */; };
+		F27100000000000000000013 /* festivals in Seasonal movie pack */ = {isa = PBXBuildFile; fileRef = F27100000000000000000003 /* festivals */; };
+		F27100000000000000000016 /* solarTerms in Seasonal movie pack */ = {isa = PBXBuildFile; fileRef = F27100000000000000000005 /* solarTerms */; };
+		F27100000000000000000014 /* CalendarLocalMovie.swift in Sources */ = {isa = PBXBuildFile; fileRef = F27100000000000000000001 /* CalendarLocalMovie.swift */; };
+		C73100000000000000000014 /* CalendarThemeVisibility.swift in Sources */ = {isa = PBXBuildFile; fileRef = C73100000000000000000001 /* CalendarThemeVisibility.swift */; };
+		F27100000000000000000015 /* CalendarLocalMovieTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F27100000000000000000004 /* CalendarLocalMovieTests.swift */; };
+		C73100000000000000000015 /* CalendarThemeVisibilityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C73100000000000000000004 /* CalendarThemeVisibilityTests.swift */; };
 /* End PBXBuildFile section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		F27100000000000000000020 /* Seasonal movie pack */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "seasonal-festivals";
+			dstSubfolderSpec = 7;
+			files = (
+				F27100000000000000000013 /* festivals in Seasonal movie pack */,
+				F27100000000000000000016 /* solarTerms in Seasonal movie pack */,
+			);
+			name = "Bundle seasonal videos";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		AC1000000000000000000004 /* SimpleCalendarApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SimpleCalendarApp.swift; sourceTree = "<group>"; };
@@ -48,12 +72,19 @@
 		AC1000000000000000000032 /* CalendarCustomTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarCustomTheme.swift; sourceTree = "<group>"; };
 		AC1000000000000000000042 /* CalendarThemeScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarThemeScene.swift; sourceTree = "<group>"; };
 		AC1000000000000000000044 /* CalendarWoodcutArtwork.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarWoodcutArtwork.swift; sourceTree = "<group>"; };
-		AC1000000000000000000054 /* CalendarHandDrawnArtwork.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarHandDrawnArtwork.swift; sourceTree = "<group>"; };
 		AC1000000000000000000046 /* CalendarDioramaArtwork.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarDioramaArtwork.swift; sourceTree = "<group>"; };
 		AC1000000000000000000048 /* CalendarDioramaTheme.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; name = CalendarDioramaTheme.json; path = Themes/CalendarDioramaTheme.json; sourceTree = SOURCE_ROOT; };
 		AC1000000000000000000034 /* CalendarThemeEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarThemeEditor.swift; sourceTree = "<group>"; };
 		AC100000000000000000003A /* CalendarPrismTheme.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; name = CalendarPrismTheme.json; path = Themes/CalendarPrismTheme.json; sourceTree = SOURCE_ROOT; };
 		AC100000000000000000003C /* CalendarWoodcutTheme.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; name = CalendarWoodcutTheme.json; path = Themes/CalendarWoodcutTheme.json; sourceTree = SOURCE_ROOT; };
+		AC1000000000000000000054 /* CalendarHandDrawnArtwork.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarHandDrawnArtwork.swift; sourceTree = "<group>"; };
+		F27100000000000000000001 /* CalendarLocalMovie.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarLocalMovie.swift; sourceTree = "<group>"; };
+		C73100000000000000000001 /* CalendarThemeVisibility.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarThemeVisibility.swift; sourceTree = "<group>"; };
+		F27100000000000000000002 /* CalendarLocalVideoTheme.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; name = CalendarLocalVideoTheme.json; path = Themes/CalendarLocalVideoTheme.json; sourceTree = SOURCE_ROOT; };
+		F27100000000000000000003 /* festivals */ = {isa = PBXFileReference; lastKnownFileType = folder; name = festivals; path = "resource/seasonal-festivals/festivals"; sourceTree = SOURCE_ROOT; };
+		F27100000000000000000005 /* solarTerms */ = {isa = PBXFileReference; lastKnownFileType = folder; name = solarTerms; path = "resource/seasonal-festivals/solarTerms"; sourceTree = SOURCE_ROOT; };
+		F27100000000000000000004 /* CalendarLocalMovieTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarLocalMovieTests.swift; sourceTree = "<group>"; };
+		C73100000000000000000004 /* CalendarThemeVisibilityTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarThemeVisibilityTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -94,12 +125,17 @@
 				AC1000000000000000000032 /* CalendarCustomTheme.swift */,
 				AC1000000000000000000042 /* CalendarThemeScene.swift */,
 				AC1000000000000000000044 /* CalendarWoodcutArtwork.swift */,
-				AC1000000000000000000054 /* CalendarHandDrawnArtwork.swift */,
 				AC1000000000000000000046 /* CalendarDioramaArtwork.swift */,
 				AC1000000000000000000048 /* CalendarDioramaTheme.json */,
 				AC1000000000000000000034 /* CalendarThemeEditor.swift */,
 				AC100000000000000000003A /* CalendarPrismTheme.json */,
 				AC100000000000000000003C /* CalendarWoodcutTheme.json */,
+				AC1000000000000000000054 /* CalendarHandDrawnArtwork.swift */,
+				F27100000000000000000001 /* CalendarLocalMovie.swift */,
+				C73100000000000000000001 /* CalendarThemeVisibility.swift */,
+				F27100000000000000000002 /* CalendarLocalVideoTheme.json */,
+				F27100000000000000000003 /* festivals */,
+				F27100000000000000000005 /* solarTerms */,
 				AC100000000000000000001E /* SettingsView.swift */,
 				AC100000000000000000001F /* CalendarCountdownView.swift */,
 				AC1000000000000000000020 /* CalendarData */,
@@ -122,6 +158,8 @@
 			isa = PBXGroup;
 			children = (
 				AC1000000000000000000025 /* CalendarCoreTests.swift */,
+				F27100000000000000000004 /* CalendarLocalMovieTests.swift */,
+				C73100000000000000000004 /* CalendarThemeVisibilityTests.swift */,
 			);
 			path = SimpleCalendarTests;
 			sourceTree = "<group>";
@@ -136,6 +174,7 @@
 				AC100000000000000000000D /* Sources */,
 				AC100000000000000000000E /* Frameworks */,
 				AC100000000000000000000F /* Resources */,
+				F27100000000000000000020 /* Seasonal movie pack */,
 			);
 			buildRules = (
 			);
@@ -200,6 +239,7 @@
 				AC1000000000000000000039 /* CalendarPrismTheme.json in Resources */,
 				AC100000000000000000003B /* CalendarWoodcutTheme.json in Resources */,
 				AC1000000000000000000047 /* CalendarDioramaTheme.json in Resources */,
+				F27100000000000000000012 /* CalendarLocalVideoTheme.json in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -226,8 +266,10 @@
 				AC1000000000000000000031 /* CalendarCustomTheme.swift in Sources */,
 				AC1000000000000000000041 /* CalendarThemeScene.swift in Sources */,
 				AC1000000000000000000043 /* CalendarWoodcutArtwork.swift in Sources */,
-				AC1000000000000000000053 /* CalendarHandDrawnArtwork.swift in Sources */,
 				AC1000000000000000000045 /* CalendarDioramaArtwork.swift in Sources */,
+				AC1000000000000000000053 /* CalendarHandDrawnArtwork.swift in Sources */,
+				F27100000000000000000011 /* CalendarLocalMovie.swift in Sources */,
+				C73100000000000000000011 /* CalendarThemeVisibility.swift in Sources */,
 				AC1000000000000000000033 /* CalendarThemeEditor.swift in Sources */,
 				AC1000000000000000000019 /* SettingsView.swift in Sources */,
 				AC100000000000000000001A /* CalendarCountdownView.swift in Sources */,
@@ -239,6 +281,10 @@
 			buildActionMask = 2147483647;
 			files = (
 				AC1000000000000000000021 /* CalendarCoreTests.swift in Sources */,
+				F27100000000000000000014 /* CalendarLocalMovie.swift in Sources */,
+				C73100000000000000000014 /* CalendarThemeVisibility.swift in Sources */,
+				F27100000000000000000015 /* CalendarLocalMovieTests.swift in Sources */,
+				C73100000000000000000015 /* CalendarThemeVisibilityTests.swift in Sources */,
 				AC1000000000000000000022 /* CalendarModel.swift in Sources */,
 				AC1000000000000000000023 /* CalendarSources.swift in Sources */,
 			);

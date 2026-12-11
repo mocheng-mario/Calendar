@@ -6,8 +6,8 @@ import SwiftUI
 final class CalendarSettings: ObservableObject {
     private enum Key {
         static let theme = "themeColor"
-        static let customTheme = "nativeThemeV2"
-        static let themeOrigin = "nativeBundledThemeV2"
+        static let customTheme = CalendarThemeVisibility.activeSourceKey
+        static let themeOrigin = CalendarThemeVisibility.activeOriginKey
         static let themeScripts = "nativeThemeSourcesV2"
         static let legacyCustomTheme = "customTheme"
         static let legacyThemeScripts = "themeScripts"
@@ -35,8 +35,14 @@ final class CalendarSettings: ObservableObject {
     @Published var theme: CalendarTheme {
         didSet { defaults.set(theme.rawValue, forKey: Key.theme) }
     }
+    @Published private(set) var movieBackdropPercent: Int
+    func setMovieBackdropPercent(_ value: Int) {
+        let next = CalendarMovieBackdrop.bounded(value)
+        if next != movieBackdropPercent { movieBackdropPercent = CalendarMovieBackdrop.write(next, to: defaults) }
+    }
     @Published private(set) var customTheme: CalendarCustomTheme?
     private(set) var appliedThemeFile: URL?
+    @Published private(set) var themeVisibility: [String: Bool]
     @Published private(set) var themeScripts: [CalendarThemeScript]
     @Published var themeFolder: URL? {
         didSet { defaults.set(themeFolder?.path, forKey: Key.themeFolder) }
@@ -66,6 +72,7 @@ final class CalendarSettings: ObservableObject {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        movieBackdropPercent = CalendarMovieBackdrop.read(defaults)
         let appID = Bundle.main.bundleIdentifier ?? "local.calendar.app"
         let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?
             .appendingPathComponent(appID, isDirectory: true)
@@ -77,7 +84,9 @@ final class CalendarSettings: ObservableObject {
         cachedHolidays = cacheDirectory.map(HolidayCalendar.init(directory:)) ?? HolidayCalendar(documents: [])
         solarTerms = solarDirectory.map(SolarTerms.cached(in:)) ?? .bundled
         theme = defaults.string(forKey: Key.theme).flatMap(CalendarTheme.init(rawValue:)) ?? .amber
-        let (activeTheme, activeFile) = Self.loadCustomTheme(from: defaults)
+        let visibility = defaults.dictionary(forKey: CalendarThemeVisibility.overridesKey) as? [String: Bool] ?? [:]
+        themeVisibility = visibility
+        let (activeTheme, activeFile) = Self.loadCustomTheme(from: defaults, visibility: visibility)
         customTheme = activeTheme
         appliedThemeFile = activeFile
         let savedThemes = defaults.data(forKey: Key.themeScripts)
@@ -112,22 +121,40 @@ final class CalendarSettings: ObservableObject {
     var defaultHolidays: HolidayCalendar { HolidayCalendar.bundled.replacingYears(with: cachedHolidays) }
     var isRefreshingDefaultHolidays: Bool { !refreshingDefaultYears.isEmpty }
 
-    private static func loadCustomTheme(from defaults: UserDefaults) -> (CalendarCustomTheme?, URL?) {
+    private static func loadCustomTheme(from defaults: UserDefaults, visibility: [String: Bool]) -> (CalendarCustomTheme?, URL?) {
         guard let savedSource = defaults.string(forKey: Key.customTheme) else { return (nil, nil) }
         let fingerprint = CalendarBundledTheme.fingerprint(of: savedSource)
         let marker = defaults.dictionary(forKey: Key.themeOrigin)
         // An earlier app build can replace the saved source without knowing about this marker.
         let matchesSource = (marker?["fingerprint"] as? String) == fingerprint
-        if matchesSource, let path = marker?["file"] as? String, path.hasPrefix("/"),
-           let theme = try? CalendarCustomTheme(source: savedSource) {
-            return (theme, URL(fileURLWithPath: path).standardizedFileURL)
+        if matchesSource, let path = marker?["file"] as? String, path.hasPrefix("/") {
+            let file = URL(fileURLWithPath: path).standardizedFileURL
+            let key = CalendarThemeVisibility.fileKey(file)
+            guard CalendarThemeVisibility.allowRestore(savedSource, override: visibility[key], in: defaults),
+                  let source = try? CalendarThemeVisibility.overridden(savedSource, key: key, values: visibility),
+                  let theme = try? CalendarCustomTheme(source: source) else { return (nil, nil) }
+            return (theme, file)
+        }
+        if matchesSource, let raw = marker?["script"] as? String, let id = UUID(uuidString: raw) {
+            let scripts = defaults.data(forKey: Key.themeScripts)
+                .flatMap { try? JSONDecoder().decode([CalendarThemeScript].self, from: $0) } ?? []
+            guard let script = scripts.first(where: { $0.id == id }), script.showInApp else {
+                CalendarThemeVisibility.clearActive(in: defaults)
+                return (nil, nil)
+            }
+            guard CalendarThemeVisibility.allowRestore(savedSource, in: defaults) else { return (nil, nil) }
+            return ((try? CalendarCustomTheme(source: savedSource)), nil)
         }
         let storedPreset = matchesSource ? (marker?["resource"] as? String).flatMap(CalendarBundledTheme.init(rawValue:)) : nil
         if storedPreset == nil, defaults.object(forKey: Key.themeOrigin) != nil {
             defaults.removeObject(forKey: Key.themeOrigin)
         }
         if let preset = storedPreset ?? CalendarBundledTheme.matchingPreviousFingerprint(fingerprint),
-           let source = preset.source, let theme = try? CalendarCustomTheme(source: source) {
+           let rawSource = preset.source {
+            let key = CalendarThemeVisibility.resourceKey(preset.rawValue)
+            guard CalendarThemeVisibility.allowRestore(rawSource, override: visibility[key], in: defaults),
+                  let source = try? CalendarThemeVisibility.overridden(rawSource, key: key, values: visibility),
+                  let theme = try? CalendarCustomTheme(source: source) else { return (nil, nil) }
             let updatedFingerprint = CalendarBundledTheme.fingerprint(of: source)
             if fingerprint != updatedFingerprint { defaults.set(source, forKey: Key.customTheme) }
             if storedPreset == nil || fingerprint != updatedFingerprint {
@@ -136,11 +163,14 @@ final class CalendarSettings: ObservableObject {
             return (theme, nil)
         }
 
-        guard let theme = try? CalendarCustomTheme(source: savedSource) else { return (nil, nil) }
+        guard CalendarThemeVisibility.allowRestore(savedSource, in: defaults),
+              let theme = try? CalendarCustomTheme(source: savedSource) else { return (nil, nil) }
         if let preset = CalendarBundledTheme.allCases.first(where: {
             guard $0.title == theme.name, let source = $0.source else { return false }
             return CalendarBundledTheme.fingerprint(of: source) == fingerprint
         }) {
+            guard CalendarThemeVisibility.allowRestore(savedSource, override: visibility[CalendarThemeVisibility.resourceKey(preset.rawValue)], in: defaults)
+            else { return (nil, nil) }
             storeBundledTheme(preset, fingerprint: fingerprint, in: defaults)
         }
         return (theme, nil)
@@ -150,8 +180,19 @@ final class CalendarSettings: ObservableObject {
         defaults.set(["resource": preset.rawValue, "fingerprint": fingerprint], forKey: Key.themeOrigin)
     }
 
+    var appliedThemeScriptID: UUID? {
+        (defaults.dictionary(forKey: Key.themeOrigin)?["script"] as? String).flatMap(UUID.init(uuidString:))
+    }
+
     func applyCustomTheme(_ theme: CalendarCustomTheme, bundled: CalendarBundledTheme?, file: URL? = nil,
-                          saving script: CalendarThemeScript? = nil) throws {
+                          saving script: CalendarThemeScript? = nil, savedID: UUID? = nil) throws {
+        let visibilityKey = bundled.map { CalendarThemeVisibility.resourceKey($0.rawValue) } ?? file.map(CalendarThemeVisibility.fileKey)
+        guard theme.showInApp, visibilityKey.flatMap({ themeVisibility[$0] }) != false else {
+            throw CalendarThemeVisibility.Failure.hidden
+        }
+        if let id = savedID, script == nil, themeScripts.first(where: { $0.id == id })?.showInApp == false {
+            throw CalendarThemeVisibility.Failure.hidden
+        }
         if let script { try saveThemeScript(script) }
         defaults.removeObject(forKey: Key.themeOrigin)
         defaults.set(theme.source, forKey: Key.customTheme)
@@ -161,16 +202,37 @@ final class CalendarSettings: ObservableObject {
                          forKey: Key.themeOrigin)
         } else if let bundled {
             Self.storeBundledTheme(bundled, fingerprint: CalendarBundledTheme.fingerprint(of: theme.source), in: defaults)
+        } else if let id = savedID ?? script?.id {
+            defaults.set(["script": id.uuidString, "fingerprint": CalendarBundledTheme.fingerprint(of: theme.source)],
+                         forKey: Key.themeOrigin)
         }
         appliedThemeFile = file
         customTheme = theme
     }
 
     func resetCustomTheme() {
-        defaults.removeObject(forKey: Key.themeOrigin)
-        defaults.removeObject(forKey: Key.customTheme)
+        CalendarThemeVisibility.clearActive(in: defaults)
         appliedThemeFile = nil
         customTheme = nil
+    }
+
+    func setPresetVisibility(_ value: Bool, original: String, bundled: CalendarBundledTheme?, file: URL) throws -> String {
+        let key = bundled.map { CalendarThemeVisibility.resourceKey($0.rawValue) } ?? CalendarThemeVisibility.fileKey(file)
+        let declared = try CalendarThemeVisibility.declared(original)
+        let values = CalendarThemeVisibility.settingOverride(value, declared: declared, key: key, in: themeVisibility)
+        let effective = try CalendarThemeVisibility.overridden(original, key: key, values: values)
+        let marker = defaults.dictionary(forKey: Key.themeOrigin)
+        let isActive: Bool
+        if let bundled {
+            isActive = marker?["resource"] as? String == bundled.rawValue ||
+                (marker == nil && customTheme?.source == original && appliedThemeFile == nil)
+        } else {
+            isActive = appliedThemeFile == file.standardizedFileURL
+        }
+        defaults.set(values, forKey: CalendarThemeVisibility.overridesKey)
+        themeVisibility = values
+        if !value && isActive { resetCustomTheme() }
+        return effective
     }
 
     func legacyThemeScripts() -> [CalendarThemeScript] {
@@ -187,16 +249,26 @@ final class CalendarSettings: ObservableObject {
 
     func saveThemeScript(_ script: CalendarThemeScript) throws {
         var scripts = themeScripts
+        let before = scripts.first { $0.id == script.id }
         if let index = scripts.firstIndex(where: { $0.id == script.id }) {
             scripts[index] = script
         } else {
             scripts.append(script)
         }
         try storeThemeScripts(scripts)
+        if !script.showInApp, let before {
+            let marker = defaults.dictionary(forKey: Key.themeOrigin)
+            if marker?["script"] as? String == script.id.uuidString ||
+                (marker == nil && appliedThemeFile == nil && customTheme?.source == before.source) {
+                resetCustomTheme()
+            }
+        }
     }
 
     func removeThemeScript(_ script: CalendarThemeScript) throws {
-        if appliedThemeFile == nil, script.source == customTheme?.source { return }
+        if let id = appliedThemeScriptID {
+            if id == script.id { return }
+        } else if appliedThemeFile == nil, script.source == customTheme?.source { return }
         try storeThemeScripts(themeScripts.filter { $0.id != script.id })
     }
 
