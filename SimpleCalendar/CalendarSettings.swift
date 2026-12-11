@@ -145,7 +145,13 @@ final class CalendarSettings: ObservableObject {
             guard CalendarThemeVisibility.allowRestore(savedSource, in: defaults) else { return (nil, nil) }
             return ((try? CalendarCustomTheme(source: savedSource)), nil)
         }
-        let storedPreset = matchesSource ? (marker?["resource"] as? String).flatMap(CalendarBundledTheme.init(rawValue:)) : nil
+        let storedResource = matchesSource ? (marker?["resource"] as? String) : nil
+        if let storedResource, CalendarBundledTheme.retiredResourceIDs.contains(storedResource) {
+            defaults.removeObject(forKey: Key.customTheme)
+            defaults.removeObject(forKey: Key.themeOrigin)
+            return (nil, nil)
+        }
+        let storedPreset = storedResource.flatMap(CalendarBundledTheme.init(rawValue:))
         if storedPreset == nil, defaults.object(forKey: Key.themeOrigin) != nil {
             defaults.removeObject(forKey: Key.themeOrigin)
         }

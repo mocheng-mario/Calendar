@@ -38,6 +38,11 @@ enum CalendarBundledTheme: String, CaseIterable {
         }
     }
 
+    // Only identity-matched retired built-ins fall back to system. Imported or edited JSON stays its owner's.
+    static let retiredResourceIDs: Set<String> = [
+        "CalendarAbyssTheme", "CalendarAstronomyTheme", "CalendarCinemaTheme", "CalendarOilPaintingTheme"
+    ]
+
     var url: URL? { Bundle.main.url(forResource: rawValue, withExtension: "json") }
 
     var source: String? { url.flatMap { try? String(contentsOf: $0, encoding: .utf8) } }
