@@ -50,7 +50,7 @@ struct CalendarThemeScene: Decodable, Equatable {
 
     struct Cue: Decodable, Equatable {
         enum Target: String, Decodable { case monthTitle, selectedDate, buttons }
-        enum Effect: String, Decodable { case glow, pulse }
+        enum Effect: String, Decodable { case glow, pulse, reveal }
         let atMs: Int
         let target: Target
         let effect: Effect
@@ -62,6 +62,8 @@ struct CalendarThemeScene: Decodable, Equatable {
     let palette: Palette
     let layers: [Layer]
     let cues: [Cue]?
+    let lacquerFlower: CalendarLacquerFlower?
+    let lacquerFestival: CalendarLacquerFestival?
 
     func validate(_ path: String) throws {
         guard (1...10_000).contains(durationMs), (1...16).contains(layers.count), (cues?.count ?? 0) <= 8 else {
@@ -113,8 +115,9 @@ struct CalendarThemeScene: Decodable, Equatable {
             guard (0..<durationMs).contains(cue.atMs) else {
                 throw CalendarThemeError.invalid("\(path) 的同步提示必须位于场景时长内。")
             }
-            guard (cue.target == .selectedDate) == (cue.effect == .pulse) else {
-                throw CalendarThemeError.invalid("\(path) 的日期提示支持 pulse，标题和按钮支持 glow。")
+            let isDateEffect = cue.effect == .pulse || cue.effect == .reveal
+            guard (cue.target == .selectedDate) == isDateEffect else {
+                throw CalendarThemeError.invalid("\(path) 的日期提示支持 pulse 或 reveal，标题和按钮支持 glow。")
             }
         }
     }
@@ -142,6 +145,11 @@ final class CalendarScenePlayback: ObservableObject {
 
         func hasCue(_ target: CalendarThemeScene.Cue.Target, effect: CalendarThemeScene.Cue.Effect) -> Bool {
             activeCues.contains { $0.target == target && $0.effect == effect }
+        }
+
+        var selectedDateLabelVisible: Bool? {
+            guard let cue = scene.cues?.first(where: { $0.target == .selectedDate && $0.effect == .reveal }) else { return nil }
+            return startTime == nil || activeCues.contains(cue) || time * 1000 >= Double(cue.atMs)
         }
     }
 
@@ -708,6 +716,15 @@ struct CalendarThemeSceneView: View {
 }
 
 extension View {
+    @ViewBuilder
+    func calendarSceneDateLabel(visible: Bool?) -> some View {
+        if let visible {
+            modifier(CalendarSceneDateLabelReveal(visible: visible))
+        } else {
+            self
+        }
+    }
+
     func calendarSceneDateBackground(_ palette: CalendarThemeScene.Palette?) -> some View {
         modifier(CalendarDatePlate(palette: palette))
     }
@@ -755,6 +772,19 @@ private struct CalendarMovieHeadingPlate: ViewModifier {
                 .background { RoundedRectangle(cornerRadius: 5).fill(plate.opacity(opacity))
                     .padding(.horizontal, -3).padding(.vertical, -1) }
         } else { content }
+    }
+}
+
+private struct CalendarSceneDateLabelReveal: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let visible: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .mask {
+                Rectangle().scaleEffect(x: visible ? 1 : 0, y: 1, anchor: .leading)
+            }
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.27), value: visible)
     }
 }
 

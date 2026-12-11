@@ -35,7 +35,9 @@ struct CalendarPopoverView: View {
     }
     private var palette: CalendarPalette {
         CalendarPalette(isDark: colorScheme == .dark, theme: settings.theme,
-                        typography: settings.customTheme?.typography ?? .system)
+                        typography: settings.customTheme?.typography ?? .system,
+                        appearance: settings.customTheme?.appearance,
+                        speedLines: settings.customTheme?.rules(isDark: colorScheme == .dark).speedLines)
     }
     private var themeRules: CalendarThemeRules? { settings.customTheme?.rules(isDark: palette.isDark) }
     private var movieRequest: CalendarMovieRequest? {
@@ -224,20 +226,27 @@ struct CalendarPopoverView: View {
     private func calendarGrid(_ days: [CalendarDay], holidays: HolidayCalendar,
                               scheduleDays: [Date: [CalendarSchedule]]) -> some View {
         let panelShape = RoundedRectangle(cornerRadius: 11)
+        let gridInset = palette.isLacquer ? CalendarLacquerDecoration.gridInset : 8
+        let month = CalendarDates.gregorian.component(.month, from: model.selectedDate)
         return VStack(alignment: .leading, spacing: 0) {
             monthHeader
                 .padding(.horizontal, Self.monthHeaderInset)
                 .frame(height: Self.monthHeaderHeight)
                 .background(movieBackdropOpacity == nil ? (Color(themeHex: scenePalette?.toolbarBackground) ?? palette.toolbar) : .clear)
 
+            if palette.isLacquer {
+                CalendarLacquerDecoration(placement: .frieze, month: month, presentation: playback.presentation)
+                    .frame(height: CalendarLacquerDecoration.friezeHeight)
+            }
+
             weekdayHeader
-                .padding(.horizontal, 8)
+                .padding(.horizontal, gridInset)
                 .frame(height: 20)
 
             Rectangle()
                 .fill(Color(themeHex: scenePalette?.accent)?.opacity(0.32) ?? palette.divider)
                 .frame(height: 1)
-                .padding(.horizontal, 9)
+                .padding(.horizontal, gridInset + 1)
 
             GeometryReader { geometry in
                 let rowHeight = max(1, (geometry.size.height - 5 * Self.gridSpacing) / 6)
@@ -247,19 +256,30 @@ struct CalendarPopoverView: View {
                     }
                 }
             }
-            .padding(.horizontal, 8)
+            .padding(.horizontal, gridInset)
             .padding(.top, 3)
             .padding(.bottom, 6)
         }
         .background {
-            CalendarMonthStage(presentation: playback.presentation, containsLocalMovies: themeRules?.containsLocalMovies == true,
-                               request: movieRequest)
+            ZStack {
+                CalendarMonthStage(presentation: playback.presentation, containsLocalMovies: themeRules?.containsLocalMovies == true,
+                                   request: movieRequest)
+                if let lines = palette.speedLines {
+                    CalendarRedlineBackdrop(lines: lines)
+                }
+            }
         }
         .background(palette.surface)
         .environment(\.calendarMoviePlateOpacity, movieBackdropOpacity)
         .onPreferenceChange(CalendarMovieFailureKey.self) { if movieFailure != $0 { movieFailure = $0 } }
         .clipShape(panelShape)
-        .overlay { panelShape.strokeBorder(palette.divider.opacity(0.65)).allowsHitTesting(false) }
+        .overlay {
+            if palette.isLacquer {
+                CalendarLacquerDecoration(placement: .border, month: month, presentation: playback.presentation)
+            } else {
+                panelShape.strokeBorder(palette.divider.opacity(0.65)).allowsHitTesting(false)
+            }
+        }
     }
 
     private func dayCell(_ day: CalendarDay, holidays: HolidayCalendar, schedules: [CalendarSchedule],
@@ -286,6 +306,7 @@ struct CalendarPopoverView: View {
             scheduleDotColor: Color(themeHex: dotColor), height: height, palette: palette,
             scenePalette: scenePalette, pulse: date == model.selectedDate &&
                 playback.presentation?.hasCue(.selectedDate, effect: .pulse) == true,
+            subtitleVisible: date == model.selectedDate ? playback.presentation?.selectedDateLabelVisible : nil,
             action: {
                 if let scene = themeRules?.scene(for: day, solarTerm: solarTerm) {
                     if scene.localVideo != nil, monthEffectDate == date,
@@ -624,6 +645,7 @@ private struct CalendarDayCell: View {
     let palette: CalendarPalette
     let scenePalette: CalendarThemeScene.Palette?
     let pulse: Bool
+    let subtitleVisible: Bool?
     let action: () -> Void
 
     @State private var isHovered = false
@@ -634,12 +656,13 @@ private struct CalendarDayCell: View {
     private var selectedDateBackground: Color? {
         isSelected ? Color(themeHex: scenePalette?.selectedDateBackground) : nil
     }
+    private var compactDate: Bool { palette.isLacquer && height < 35 }
 
     var body: some View {
         Button(action: action) {
-            VStack(spacing: 2) {
+            VStack(spacing: compactDate ? 1 : 2) {
                 Text("\(day.day)")
-                    .font(.system(size: 18,
+                    .font(.system(size: compactDate ? 15 : 18,
                                   weight: isToday || isSelected ? .semibold : palette.typography.numberWeight,
                                   design: palette.typography.numberDesign))
                     .monospacedDigit()
@@ -647,10 +670,11 @@ private struct CalendarDayCell: View {
                     .scaleEffect(pulse ? 1.12 : 1)
                     .animation(.easeOut(duration: 0.16), value: pulse)
                 Text(occasionName ?? day.lunarDate?.gridLabel ?? "—")
-                    .font(palette.typography.captionFont(size: 11, weight: subtitleWeight))
+                    .font(palette.typography.captionFont(size: compactDate ? 9 : 11, weight: subtitleWeight))
                     .tracking(selectedDateBackground == nil ? 0 : 1)
                     .foregroundStyle(subtitleColor)
                     .lineLimit(1)
+                    .calendarSceneDateLabel(visible: subtitleVisible)
             }
             .calendarSceneDateBackground(isToday ? nil : scenePalette)
             .frame(maxWidth: .infinity)
@@ -773,26 +797,69 @@ struct CalendarPalette {
     let isDark: Bool
     let theme: CalendarTheme
     let typography: CalendarThemeTypography
+    let appearance: CalendarCustomTheme.Appearance?
+    let speedLines: CalendarThemeRules.SpeedLines?
 
-    var background: Color { color(0xF4F5F6, 0x23252A) }
-    var surface: Color { color(0xFFFFFF, 0x2B2D32) }
-    var toolbar: Color { theme.fill.opacity(isDark ? 0.10 : 0.13) }
-    var divider: Color { color(0xDCDFE4, 0x41444C) }
-    var primary: Color { color(0x303640, 0xF2F3F6) }
-    var secondary: Color { color(0x616976, 0xB9C0CA) }
-    var muted: Color { color(0x707884, 0x9DA5B3) }
-    var weekend: Color { color(0xB73E38, 0xFF918B) }
-    var selection: Color { isDark ? theme.fill : theme.outline }
-    var today: Color { theme.fill }
+    var isLacquer: Bool { appearance == .lacquer }
+
+    var background: Color {
+        if isLacquer { return color(0x271A21, 0x100D13) }
+        return color(0xF4F5F6, 0x23252A)
+    }
+    var surface: Color {
+        if isLacquer { return color(0x302029, 0x1B131D) }
+        if let color = Color(themeHex: speedLines?.surface) { return color }
+        return color(0xFFFFFF, 0x2B2D32)
+    }
+    var toolbar: Color {
+        if isLacquer { return color(0x592733, 0x401D2B) }
+        if let stripe = Color(themeHex: speedLines?.stripe) { return stripe.opacity(isDark ? 0.19 : 0.10) }
+        return theme.fill.opacity(isDark ? 0.10 : 0.13)
+    }
+    var divider: Color {
+        if isLacquer { return Color(hex: 0x89674F) }
+        return color(0xDCDFE4, 0x41444C)
+    }
+    var primary: Color {
+        if isLacquer { return Color(hex: 0xFFF0DB) }
+        return color(0x303640, 0xF2F3F6)
+    }
+    var secondary: Color {
+        if isLacquer { return Color(hex: 0xD4B9B5) }
+        return color(0x616976, 0xB9C0CA)
+    }
+    var muted: Color {
+        if isLacquer { return Color(hex: 0xAD9197) }
+        return color(0x707884, 0x9DA5B3)
+    }
+    var weekend: Color {
+        if isLacquer { return Color(hex: 0xF1BE89) }
+        return color(0xB73E38, 0xFF918B)
+    }
+    var selection: Color {
+        if isLacquer { return Color(hex: 0xE8BA79) }
+        if let stripe = Color(themeHex: speedLines?.stripe) { return stripe }
+        return isDark ? theme.fill : theme.outline
+    }
+    var today: Color {
+        if isLacquer { return Color(hex: 0xEBC697) }
+        if let highlight = Color(themeHex: speedLines?.highlight) { return highlight }
+        return theme.fill
+    }
     var todayText: Color { Color(hex: 0x24242A) }
     var todaySubtitle: Color { Color(hex: 0x47404A) }
-    var solarTerm: Color { color(0x287153, 0x8AD0AA) }
+    var solarTerm: Color {
+        if isLacquer { return Color(hex: 0x9CCAC1) }
+        return color(0x287153, 0x8AD0AA)
+    }
 
     func holiday(_ holiday: HolidayDay) -> Color {
-        holiday.isOffDay ? weekend : color(0x286799, 0x9ABFF0)
+        if isLacquer { return holiday.isOffDay ? weekend : solarTerm }
+        return holiday.isOffDay ? weekend : color(0x286799, 0x9ABFF0)
     }
 
     func festival(_ festival: Festival) -> Color {
+        if isLacquer { return weekend }
         switch festival {
         case .springFestival, .springFestivalEve, .lanternFestival: return color(0xAD3733, 0xFF9B93)
         case .dragonBoatFestival, .qingming: return color(0x276C51, 0x82CBA9)

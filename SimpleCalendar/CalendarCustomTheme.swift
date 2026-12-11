@@ -26,15 +26,19 @@ struct CalendarThemeScript: Codable, Identifiable {
 enum CalendarBundledTheme: String, CaseIterable {
     case localVideo = "CalendarLocalVideoTheme"
     case prism = "CalendarPrismTheme"
+    case redline = "CalendarRedlineTheme"
     case woodcut = "CalendarWoodcutTheme"
     case diorama = "CalendarDioramaTheme"
+    case lacquer = "CalendarLacquerTheme"
 
     var title: String {
         switch self {
         case .localVideo: return "自定义资源"
         case .prism: return "四季流光"
+        case .redline: return "赤线超频"
         case .woodcut: return "四时版画"
         case .diorama: return "桌上四季"
+        case .lacquer: return "漆金螺钿"
         }
     }
 
@@ -64,12 +68,12 @@ enum CalendarBundledTheme: String, CaseIterable {
 }
 
 enum CalendarThemeTypography: String, Decodable {
-    case system, woodcut, diorama
+    case system, woodcut, diorama, painting
 
     var numberDesign: Font.Design {
         switch self {
         case .system: return .default
-        case .woodcut: return .serif
+        case .woodcut, .painting: return .serif
         case .diorama: return .rounded
         }
     }
@@ -88,11 +92,13 @@ enum CalendarThemeTypography: String, Decodable {
 
 struct CalendarCustomTheme: Equatable {
     static let maximumSourceBytes = 65_536
+    enum Appearance: String, Decodable { case lacquer }
 
     let source: String
     let name: String
     let showInApp: Bool
     let typography: CalendarThemeTypography
+    let appearance: Appearance?
     private let light: CalendarThemeRules
     private let dark: CalendarThemeRules
 
@@ -100,6 +106,7 @@ struct CalendarCustomTheme: Equatable {
         let version: Int
         let name: String
         let typography: CalendarThemeTypography?
+        let appearance: Appearance?
         let light: CalendarThemeRules
         let dark: CalendarThemeRules
     }
@@ -138,6 +145,7 @@ struct CalendarCustomTheme: Equatable {
         self.name = name
         self.showInApp = try CalendarThemeVisibility.declared(source)
         self.typography = document.typography ?? .system
+        self.appearance = document.appearance
         self.light = document.light
         self.dark = document.dark
     }
@@ -156,6 +164,12 @@ enum CalendarThemeError: LocalizedError {
 }
 
 struct CalendarThemeRules: Decodable, Equatable {
+    struct SpeedLines: Decodable, Equatable {
+        let surface: String
+        let stripe: String
+        let highlight: String
+    }
+
     struct CellStyle: Decodable, Equatable {
         let background: String?
         let numberColor: String?
@@ -207,15 +221,17 @@ struct CalendarThemeRules: Decodable, Equatable {
         let row: RowStyle?
     }
 
+    let speedLines: SpeedLines?
     let containsLocalMovies: Bool
     let festivals: [String: OccasionStyle]
     let solarTerms: [String: OccasionStyle]
     let schedules: [ScheduleRule]
 
-    private enum CodingKeys: String, CodingKey { case festivals, solarTerms, schedules }
+    private enum CodingKeys: String, CodingKey { case speedLines, festivals, solarTerms, schedules }
 
     init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
+        speedLines = try values.decodeIfPresent(SpeedLines.self, forKey: .speedLines)
         festivals = try values.decodeIfPresent([String: OccasionStyle].self, forKey: .festivals) ?? [:]
         solarTerms = try values.decodeIfPresent([String: OccasionStyle].self, forKey: .solarTerms) ?? [:]
         schedules = try values.decodeIfPresent([ScheduleRule].self, forKey: .schedules) ?? []
@@ -293,6 +309,9 @@ struct CalendarThemeRules: Decodable, Equatable {
 
     @MainActor
     func validate(_ path: String) throws {
+        if let speedLines {
+            try Self.validateColors([speedLines.surface, speedLines.stripe, speedLines.highlight], at: path + ".speedLines")
+        }
         for (group, entries, names) in [("festivals", festivals, Self.festivalNames),
                                         ("solarTerms", solarTerms, Self.solarTermNames)] {
             for id in entries.keys.sorted() {

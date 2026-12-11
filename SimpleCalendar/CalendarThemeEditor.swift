@@ -60,6 +60,7 @@ struct CalendarThemeEditor: View {
     }
 
     private enum PreviewCategory: String, CaseIterable {
+        case date = "日期"
         case festival = "节日"
         case solarTerm = "节气"
         case schedule = "日程"
@@ -113,8 +114,12 @@ struct CalendarThemeEditor: View {
     }
 
     private var availableItems: [PreviewItem] {
-        let rules = previewTheme?.source == source ? previewTheme?.rules(isDark: isDark) : nil
-        return previewItems(for: rules)
+        let theme = previewTheme?.source == source ? previewTheme : nil
+        let rules = theme?.rules(isDark: isDark)
+        let items = previewItems(for: rules)
+        guard theme?.appearance != nil || rules?.speedLines != nil else { return items }
+        let date = PreviewItem(id: "date.ordinary", name: "普通日期", category: .date, cell: nil)
+        return [date] + items.filter { $0.scene != nil || $0.cell != nil || $0.category == .schedule }
     }
 
     private var previewRequest: PreviewRequest? {
@@ -397,10 +402,12 @@ struct CalendarThemeEditor: View {
     private var preview: some View {
         let items = availableItems
         let item = items.first { $0.id == previewID } ?? items.first
-        let typography = previewTheme?.source == source ? previewTheme?.typography : nil
-        let palette = CalendarPalette(isDark: isDark, theme: settings.theme, typography: typography ?? .system)
-        let canPreviewMonth = item?.scene != nil
+        let theme = previewTheme?.source == source ? previewTheme : nil
+        let palette = CalendarPalette(isDark: isDark, theme: settings.theme, typography: theme?.typography ?? .system,
+                                      appearance: theme?.appearance, speedLines: theme?.rules(isDark: isDark).speedLines)
+        let canPreviewMonth = item?.scene != nil || palette.appearance != nil || palette.speedLines != nil
         let showMonth = canPreviewMonth && previewMode == .month
+        let previewHeight: CGFloat = showMonth && palette.isLacquer ? 285 : 190
 
         return VStack(alignment: .leading, spacing: 8) {
             HStack {
@@ -430,7 +437,7 @@ struct CalendarThemeEditor: View {
             GeometryReader { geometry in
                 previewStage(item, palette: palette, showMonth: showMonth, size: geometry.size)
             }
-            .frame(minHeight: 190)
+            .frame(minHeight: previewHeight)
         }
     }
 
@@ -595,6 +602,7 @@ struct CalendarThemeEditor: View {
             }
             if showMonth {
                 CalendarMonthStage(presentation: presentation, containsLocalMovies: containsLocalMovies, request: request)
+                if let lines = palette.speedLines { CalendarRedlineBackdrop(lines: lines) }
                 sampleMonth(item, palette: palette, presentation: presentation, movieOpacity: movieOpacity)
             } else {
                 previewCell(item, palette: palette)
@@ -606,7 +614,13 @@ struct CalendarThemeEditor: View {
             }
         }
         .clipShape(shape)
-        .overlay { shape.strokeBorder(palette.divider.opacity(0.8)).allowsHitTesting(false) }
+        .overlay {
+            if showMonth, palette.isLacquer {
+                CalendarLacquerDecoration(placement: .border, month: 2, presentation: presentation)
+            } else {
+                shape.strokeBorder(palette.divider.opacity(0.8)).allowsHitTesting(false)
+            }
+        }
         .environment(\.calendarMoviePlateOpacity, movieOpacity)
         .onPreferenceChange(CalendarMovieFailureKey.self) { if movieFailure != $0 { movieFailure = $0 } }
         .environment(\.colorScheme, palette.isDark ? .dark : .light)
@@ -620,12 +634,15 @@ struct CalendarThemeEditor: View {
         let selectedDateBackground = Color(themeHex: scenePalette?.selectedDateBackground)
         let titleGlow = presentation?.hasCue(.monthTitle, effect: .glow) == true
         let buttonGlow = presentation?.hasCue(.buttons, effect: .glow) == true
+        let friezeSpace = palette.isLacquer ? CalendarLacquerDecoration.friezeHeight + 8 : 0
+        let gridPadding = palette.isLacquer ? CalendarLacquerDecoration.gridInset - 10 : 0
         return GeometryReader { geometry in
-            let rowHeight = max(18, (geometry.size.height - 90) / 5)
+            let rowHeight = max(18, (geometry.size.height - 90 - friezeSpace) / 5)
             VStack(spacing: 8) {
                 HStack(spacing: 10) {
                     previewArrow("chevron.left", scenePalette: scenePalette, glow: buttonGlow)
-                    Text("02").font(.system(.headline, design: palette.typography.numberDesign).monospacedDigit())
+                    Text("02")
+                        .font(.system(.headline, design: palette.typography.numberDesign).monospacedDigit())
                         .tracking(selectedDateBackground == nil ? 0 : 1)
                         .foregroundStyle(Color(themeHex: scenePalette?.monthTitle) ?? palette.primary)
                         .shadow(color: titleGlow ? (Color(themeHex: scenePalette?.accent) ?? .clear) : .clear, radius: 7)
@@ -637,6 +654,10 @@ struct CalendarThemeEditor: View {
                 .frame(height: 29)
                 .background(movieOpacity == nil ? (Color(themeHex: scenePalette?.toolbarBackground) ?? palette.toolbar) : .clear,
                             in: RoundedRectangle(cornerRadius: 6))
+                if palette.isLacquer {
+                    CalendarLacquerDecoration(placement: .frieze, month: 2, presentation: presentation)
+                        .frame(height: CalendarLacquerDecoration.friezeHeight)
+                }
                 HStack(spacing: 4) {
                     ForEach(0..<7) { column in
                         let day = (column + firstWeekday) % 7
@@ -648,24 +669,29 @@ struct CalendarThemeEditor: View {
                             .frame(maxWidth: .infinity)
                     }
                 }
+                .padding(.horizontal, gridPadding)
                 LazyVGrid(columns: columns, spacing: 3) {
                     ForEach(1...31, id: \.self) { day in
+                        let compact = palette.isLacquer && rowHeight < 35
                         if day == 22 {
-                            previewCell(item, palette: palette, scenePalette: scenePalette, pulse:
-                                presentation?.hasCue(.selectedDate, effect: .pulse) == true)
+                            previewCell(item, palette: palette, scenePalette: scenePalette,
+                                        pulse: presentation?.hasCue(.selectedDate, effect: .pulse) == true,
+                                        subtitleVisible: presentation?.selectedDateLabelVisible,
+                                        compact: compact)
                                 .frame(maxWidth: .infinity)
                                 .frame(height: rowHeight)
                                 .background((selectedDateBackground ?? .clear).opacity(movieOpacity ?? 1), in: RoundedRectangle(cornerRadius: 7))
                                 .overlay {
                                     RoundedRectangle(cornerRadius: 7)
-                                        .strokeBorder(Color(themeHex: scenePalette?.accent) ?? palette.selection, lineWidth: selectedDateBackground == nil ? 1 : 1.4)
+                                        .strokeBorder(Color(themeHex: scenePalette?.accent) ?? palette.selection,
+                                                      lineWidth: selectedDateBackground == nil ? 1 : 1.4)
                                 }
                         } else {
                             let weekday = (firstWeekday + day - 1) % 7
                             let weekend = weekday == 0 || weekday == 6
                             let themed = weekend ? scenePalette?.weekendNumber ?? scenePalette?.dayNumber : scenePalette?.dayNumber
                             Text(day.formatted())
-                                .font(.system(size: 16, weight: palette.typography.numberWeight,
+                                .font(.system(size: compact ? 14 : 16, weight: palette.typography.numberWeight,
                                               design: palette.typography.numberDesign).monospacedDigit())
                                 .foregroundStyle(Color(themeHex: themed) ?? (weekend ? palette.weekend : palette.primary))
                                 .calendarSceneDateBackground(scenePalette)
@@ -674,6 +700,7 @@ struct CalendarThemeEditor: View {
                         }
                     }
                 }
+                .padding(.horizontal, gridPadding)
             }
             .padding(10)
         }
@@ -689,21 +716,25 @@ struct CalendarThemeEditor: View {
     }
 
     private func previewCell(_ item: PreviewItem?, palette: CalendarPalette,
-                             scenePalette: CalendarThemeScene.Palette? = nil, pulse: Bool = false) -> some View {
+                             scenePalette: CalendarThemeScene.Palette? = nil, pulse: Bool = false,
+                             subtitleVisible: Bool? = nil,
+                             compact: Bool = false) -> some View {
         let focused = scenePalette?.selectedDateBackground != nil
         let number = focused ? scenePalette?.monthTitle : scenePalette?.dayNumber
         let subtitle = focused ? scenePalette?.accent : scenePalette?.daySubtitle
-        return VStack(spacing: 2) {
-            Text("22").font(.system(size: 18, weight: focused ? .semibold : palette.typography.numberWeight,
+        let label = item?.category == .date ? nil : item?.name
+        return VStack(spacing: compact ? 0 : 2) {
+            Text("22").font(.system(size: compact ? 15 : 18, weight: focused ? .semibold : palette.typography.numberWeight,
                                      design: palette.typography.numberDesign))
                 .foregroundStyle(Color(themeHex: number ?? item?.cell?.numberColor) ?? palette.primary)
                 .scaleEffect(pulse ? 1.12 : 1)
                 .animation(.easeOut(duration: 0.16), value: pulse)
-            Text(item?.name ?? "廿二")
-                .font(palette.typography.captionFont(size: 11, weight: focused ? .semibold : .regular))
+            Text(label ?? "廿二")
+                .font(palette.typography.captionFont(size: compact ? 9 : 11, weight: focused ? .semibold : .regular))
                 .tracking(focused ? 1 : 0)
                 .lineLimit(1)
                 .foregroundStyle(Color(themeHex: subtitle ?? item?.cell?.subtitleColor) ?? palette.secondary)
+                .calendarSceneDateLabel(visible: subtitleVisible)
                 .padding(.horizontal, 4)
         }
         .calendarSceneDateBackground(scenePalette)
