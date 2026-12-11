@@ -4,6 +4,7 @@ struct CalendarWoodcutArtwork {
     enum Motif: String, Decodable {
         case reunion, windowFlower, lanterns, dragonBoat, moon, sun, ribbons
         case rain, dew, sprouts, blossoms, wheat, waves, leaves, snow
+        case lionHead, dumplings, rabbitLantern, kite, mooncake, cityGate, lotus, persimmon, tangyuan
     }
 
     private let context: GraphicsContext
@@ -12,13 +13,21 @@ struct CalendarWoodcutArtwork {
     private let overprint: Color
     private let carving: Color
     private let progress: CGFloat
+    private let printProgress: CGFloat?
     private var unit: CGFloat { min(size.width, size.height) }
 
     static func draw(_ motif: Motif, in context: GraphicsContext, size: CGSize, colors: [Color],
-                     progress: CGFloat, count: Int) {
+                     progress: CGFloat, count: Int, printInPlace: Bool = false) {
         guard colors.count == 3, size.width > 0, size.height > 0, progress > 0 else { return }
-        let artwork = Self(context: context, size: size, ink: colors[0], overprint: colors[1], carving: colors[2],
-                           progress: 1 - (1 - progress) * (1 - progress))
+        let eased = 1 - (1 - progress) * (1 - progress)
+        var drawing = context
+        if printInPlace {
+            let reveal = min(1, progress / 0.52)
+            // The date grid sits in front of the print.
+            drawing.opacity *= Double(0.72 * reveal * reveal * (3 - 2 * reveal))
+        }
+        let artwork = Self(context: drawing, size: size, ink: colors[0], overprint: colors[1], carving: colors[2],
+                           progress: printInPlace ? 1 : eased, printProgress: printInPlace ? progress : nil)
         artwork.paperGrain()
         switch motif {
         case .reunion: artwork.reunion()
@@ -30,6 +39,14 @@ struct CalendarWoodcutArtwork {
         case .rain, .dew, .leaves, .snow: artwork.weather(motif, count: count)
         case .sprouts, .blossoms, .wheat: artwork.botanical(motif, count: count)
         case .waves: artwork.wavePrint(rows: count)
+        case .lionHead: artwork.lionHeadPrint()
+        case .dumplings, .tangyuan: artwork.bowlPrint(tangyuan: motif == .tangyuan)
+        case .rabbitLantern: artwork.rabbitLanternPrint()
+        case .kite: artwork.kitePrint()
+        case .mooncake: artwork.mooncakePrint()
+        case .cityGate: artwork.cityGatePrint()
+        case .lotus: artwork.lotusPrint()
+        case .persimmon: artwork.persimmonPrint()
         }
     }
 
@@ -320,11 +337,275 @@ struct CalendarWoodcutArtwork {
         context.stroke(scratches, with: .color(carving.opacity(0.45 * progress)), lineWidth: 0.95)
     }
 
+    private func lionHeadPrint() {
+        let p = stampPoint(x: 0.76, y: 0.59)
+        var head = Path()
+        head.move(to: p(-0.16, -0.055))
+        head.addQuadCurve(to: p(-0.10, -0.105), control: p(-0.18, -0.155))
+        head.addQuadCurve(to: p(0.10, -0.105), control: p(0, -0.19))
+        head.addQuadCurve(to: p(0.16, -0.055), control: p(0.18, -0.155))
+        head.addQuadCurve(to: p(0.12, 0.095), control: p(0.19, 0.041))
+        head.addQuadCurve(to: p(-0.12, 0.095), control: p(0, 0.166))
+        head.addQuadCurve(to: p(-0.16, -0.055), control: p(-0.19, 0.041))
+        head.closeSubpath()
+        impression(head, strength: 0.61)
+
+        var cuts = Path()
+        let sides: [CGFloat] = [-1, 1]
+        for side in sides {
+            let eye = p(side * 0.073, -0.029)
+            cuts.addPath(circle(at: eye, radius: unit * 0.033))
+            cuts.addPath(circle(at: eye, radius: unit * 0.011))
+            cuts.move(to: p(side * 0.035, -0.075))
+            cuts.addQuadCurve(to: p(side * 0.126, -0.057), control: p(side * 0.08, -0.114))
+            cuts.move(to: p(side * 0.026, 0.022))
+            cuts.addQuadCurve(to: p(side * 0.12, 0.056), control: p(side * 0.074, -0.01))
+        }
+        cuts.move(to: p(-0.086, 0.074))
+        cuts.addQuadCurve(to: p(0.086, 0.074), control: p(0, 0.113))
+        for index in -3...3 {
+            let x = CGFloat(index) * 0.025
+            cuts.move(to: p(x, 0.105))
+            cuts.addLine(to: p(x * 0.95, 0.121))
+        }
+        carvedLines(cuts)
+    }
+
+    private func bowlPrint(tangyuan: Bool) {
+        let p = stampPoint(x: 0.73, y: 0.70)
+        var bowl = Path()
+        bowl.move(to: p(-0.155, 0.008))
+        bowl.addQuadCurve(to: p(0.155, 0.008), control: p(0, -0.072))
+        bowl.addQuadCurve(to: p(0.070, 0.112), control: p(0.138, 0.096))
+        bowl.addLine(to: p(-0.070, 0.112))
+        bowl.addQuadCurve(to: p(-0.155, 0.008), control: p(-0.138, 0.096))
+        bowl.closeSubpath()
+        impression(bowl, strength: 0.59)
+
+        var cuts = Path()
+        cuts.move(to: p(-0.147, 0.015))
+        cuts.addQuadCurve(to: p(0.149, 0.015), control: p(0, 0.068))
+        cuts.move(to: p(-0.094, 0.088))
+        cuts.addQuadCurve(to: p(0.094, 0.088), control: p(0, 0.116))
+        var steam = Path()
+        for index in -1...1 {
+            let x = CGFloat(index) * 0.076
+            let y: CGFloat = index == 0 ? -0.042 : -0.025
+            if tangyuan {
+                impression(circle(at: p(x, y), radius: unit * 0.025), strength: 0.48)
+                cuts.move(to: p(x - 0.011, y - 0.009))
+                cuts.addLine(to: p(x - 0.004, y - 0.015))
+                steam.move(to: p(x, y - 0.051))
+                steam.addQuadCurve(to: p(x + 0.009, y - 0.100), control: p(x - 0.022, y - 0.074))
+            } else {
+                var dumpling = Path()
+                dumpling.move(to: p(x - 0.033, y + 0.020))
+                dumpling.addQuadCurve(to: p(x + 0.035, y + 0.020), control: p(x, y - 0.080))
+                dumpling.addQuadCurve(to: p(x - 0.033, y + 0.020), control: p(x, y + 0.035))
+                dumpling.closeSubpath()
+                impression(dumpling, strength: 0.48)
+                for fold in -1...1 {
+                    let foldX = x + CGFloat(fold) * 0.014
+                    cuts.move(to: p(foldX, y - 0.019))
+                    cuts.addLine(to: p(foldX - 0.008, y - 0.004))
+                }
+            }
+        }
+        carvedLines(cuts)
+        if tangyuan { carvedLines(steam, color: ink, strength: 0.50) }
+    }
+
+    private func rabbitLanternPrint() {
+        let p = stampPoint(x: 0.76, y: 0.56)
+        var silhouette = Path()
+        silhouette.move(to: p(-0.125, 0.055))
+        silhouette.addQuadCurve(to: p(0.016, -0.031), control: p(-0.121, -0.054))
+        silhouette.addQuadCurve(to: p(0.050, -0.058), control: p(0.020, -0.055))
+        silhouette.addQuadCurve(to: p(0.023, -0.151), control: p(0.013, -0.105))
+        silhouette.addQuadCurve(to: p(0.075, -0.066), control: p(0.059, -0.169))
+        silhouette.addQuadCurve(to: p(0.106, -0.162), control: p(0.076, -0.153))
+        silhouette.addQuadCurve(to: p(0.105, -0.048), control: p(0.134, -0.143))
+        silhouette.addQuadCurve(to: p(0.143, 0.034), control: p(0.173, -0.017))
+        silhouette.addQuadCurve(to: p(-0.125, 0.055), control: p(0.037, 0.109))
+        silhouette.closeSubpath()
+        impression(silhouette, strength: 0.61)
+        impression(circle(at: p(-0.122, 0.020), radius: unit * 0.023), strength: 0.46)
+
+        var cuts = Path()
+        cuts.addPath(circle(at: p(0.105, -0.009), radius: unit * 0.006))
+        cuts.move(to: p(0.017, -0.019))
+        cuts.addQuadCurve(to: p(0.019, 0.056), control: p(-0.013, 0.016))
+        for rib in -2...0 {
+            let x = CGFloat(rib) * 0.031
+            cuts.move(to: p(x, -0.012 + abs(x) * 0.2))
+            cuts.addQuadCurve(to: p(x + 0.011, 0.055), control: p(x - 0.030, 0.025))
+        }
+        carvedLines(cuts)
+        var tassel = Path()
+        tassel.addLines([p(-0.035, 0.078), p(-0.035, 0.139)])
+        tassel.addLines([p(-0.047, 0.115), p(-0.052, 0.147)])
+        tassel.addLines([p(-0.023, 0.115), p(-0.018, 0.147)])
+        carvedLines(tassel, color: ink, strength: 0.57)
+    }
+
+    private func kitePrint() {
+        let p = stampPoint(x: 0.73, y: 0.48)
+        var sail = Path()
+        sail.addLines([p(-0.141, -0.001), p(0.073, -0.139), p(0.140, 0.026), p(0.005, 0.104)])
+        sail.closeSubpath()
+        impression(sail, strength: 0.57)
+
+        var taper = Path()
+        taper.addLines([p(-0.141, -0.001), p(0.140, 0.026), p(0.073, -0.139)])
+        taper.closeSubpath()
+        context.fill(taper, with: .color(overprint.opacity(0.56 * inkStage(from: 0.16, to: 0.72))))
+
+        var cuts = Path()
+        cuts.addLines([p(0.073, -0.139), p(0.005, 0.104)])
+        cuts.move(to: p(-0.126, 0.002))
+        cuts.addLine(to: p(0.127, 0.028))
+        carvedLines(cuts)
+        var string = Path()
+        string.move(to: p(0.005, 0.104))
+        string.addCurve(to: p(-0.249, 0.214), control1: p(-0.004, 0.218), control2: p(-0.191, 0.147))
+        string.addQuadCurve(to: p(-0.293, 0.274), control: p(-0.284, 0.237))
+        carvedLines(string, color: ink, strength: 0.62)
+    }
+
+    private func mooncakePrint() {
+        let moonCenter = anchor(0.77, 0.36)
+        let moon = circle(at: moonCenter, radius: unit * 0.093)
+        context.fill(moon, with: .color(overprint.opacity(0.53 * inkStage(from: 0.16, to: 0.72))))
+        let p = stampPoint(x: 0.71, y: 0.71)
+        var cake = Path()
+        for index in 0..<48 {
+            let angle = CGFloat(index) * .pi / 24
+            let radius: CGFloat = index.isMultiple(of: 4) ? 0.126 : 0.136
+            let point = p(radius * cos(angle), radius * 0.63 * sin(angle))
+            if index == 0 { cake.move(to: point) } else { cake.addLine(to: point) }
+        }
+        cake.closeSubpath()
+        impression(cake, strength: 0.63)
+
+        var cuts = Path()
+        cuts.addEllipse(in: CGRect(x: p(-0.105, -0.061).x, y: p(-0.105, -0.061).y,
+                                    width: unit * 0.210, height: unit * 0.122))
+        let center = p(0, 0)
+        for petal in 0..<6 {
+            let angle = CGFloat(petal) * .pi / 3
+            cuts.addPath(leaf(from: center, to: p(0.073 * cos(angle), 0.050 * sin(angle)), width: unit * 0.013))
+        }
+        carvedLines(cuts)
+    }
+
+    private func cityGatePrint() {
+        let p = stampPoint(x: 0.73, y: 0.69)
+        var gate = Path()
+        gate.addLines([p(-0.195, 0.092), p(-0.195, 0.017), p(-0.132, 0.017), p(-0.132, -0.041),
+                       p(-0.173, -0.041)])
+        gate.addQuadCurve(to: p(-0.094, -0.099), control: p(-0.124, -0.053))
+        gate.addLine(to: p(-0.075, -0.099))
+        gate.addQuadCurve(to: p(-0.121, -0.076), control: p(-0.104, -0.088))
+        gate.addQuadCurve(to: p(-0.057, -0.143), control: p(-0.083, -0.090))
+        gate.addLine(to: p(0.057, -0.143))
+        gate.addQuadCurve(to: p(0.121, -0.076), control: p(0.083, -0.090))
+        gate.addQuadCurve(to: p(0.075, -0.099), control: p(0.104, -0.088))
+        gate.addLine(to: p(0.094, -0.099))
+        gate.addQuadCurve(to: p(0.173, -0.041), control: p(0.124, -0.053))
+        gate.addLine(to: p(0.132, -0.041))
+        gate.addLine(to: p(0.132, 0.017))
+        gate.addLine(to: p(0.195, 0.017))
+        gate.addLine(to: p(0.195, 0.092))
+        gate.closeSubpath()
+        impression(gate, strength: 0.59)
+
+        var cuts = Path()
+        cuts.addLines([p(-0.119, -0.051), p(0.119, -0.051)])
+        cuts.addLines([p(-0.110, -0.008), p(0.110, -0.008)])
+        cuts.addLines([p(-0.174, 0.039), p(0.174, 0.039)])
+        for index in -1...1 {
+            let x = CGFloat(index) * 0.090
+            cuts.move(to: p(x - 0.016, 0.091))
+            cuts.addLine(to: p(x - 0.016, 0.070))
+            cuts.addQuadCurve(to: p(x + 0.016, 0.070), control: p(x, 0.044))
+            cuts.addLine(to: p(x + 0.016, 0.091))
+        }
+        carvedLines(cuts)
+    }
+
+    private func lotusPrint() {
+        let p = stampPoint(x: 0.76, y: 0.67)
+        let base = p(0, 0.011)
+        var petals = Path()
+        for index in -3...3 {
+            let column = CGFloat(index)
+            let tip = p(column * 0.046, -0.160 + abs(column) * 0.037)
+            petals.addPath(leaf(from: base, to: tip, width: unit * 0.072))
+        }
+        impression(petals, strength: 0.51)
+
+        var cuts = Path()
+        for index in -2...2 {
+            let column = CGFloat(index)
+            cuts.move(to: base)
+            cuts.addQuadCurve(to: p(column * 0.039, -0.116 + abs(column) * 0.031),
+                              control: p(column * 0.011, -0.068))
+        }
+        carvedLines(cuts)
+        var stem = Path()
+        stem.move(to: p(0, 0.011))
+        stem.addQuadCurve(to: p(0.018, 0.144), control: p(-0.011, 0.075))
+        stem.move(to: p(-0.153, 0.103))
+        stem.addQuadCurve(to: p(-0.044, 0.109), control: p(-0.098, 0.084))
+        stem.move(to: p(0.073, 0.133))
+        stem.addQuadCurve(to: p(0.162, 0.129), control: p(0.111, 0.119))
+        carvedLines(stem, color: ink, strength: 0.58)
+    }
+
+    private func persimmonPrint() {
+        let p = stampPoint(x: 0.74, y: 0.60)
+        var branch = Path()
+        branch.move(to: p(-0.173, 0.030))
+        branch.addQuadCurve(to: p(0.180, -0.134), control: p(-0.015, -0.067))
+        carvedLines(branch, color: ink, strength: 0.63)
+        var cuts = Path()
+        let fruitCenters: [(CGFloat, CGFloat)] = [(-0.075, 0.031), (0.075, -0.016)]
+        for (x, y) in fruitCenters {
+            let center = p(x, y)
+            let fruit = Path(ellipseIn: CGRect(x: center.x - unit * 0.060, y: center.y - unit * 0.052,
+                                                width: unit * 0.120, height: unit * 0.104))
+            impression(fruit, strength: 0.60)
+            cuts.move(to: p(x - 0.029, y - 0.032))
+            cuts.addQuadCurve(to: p(x + 0.030, y - 0.035), control: p(x, y - 0.010))
+            cuts.move(to: p(x, y - 0.016))
+            cuts.addLine(to: p(x, y - 0.076))
+        }
+        impression(leaf(from: p(0.004, -0.058), to: p(-0.092, -0.132), width: unit * 0.043), strength: 0.45)
+        carvedLines(cuts)
+    }
+
     private func impression(_ shape: Path, strength: Double) {
         // The second block sits slightly off-register, like a hand-pulled print.
         context.fill(shape.offsetBy(dx: 0.006 * unit, dy: 0.004 * unit),
-                     with: .color(overprint.opacity(strength * 0.51 * progress)))
+                     with: .color(overprint.opacity(strength * 0.51 * inkStage(from: 0.16, to: 0.72))))
         context.fill(shape, with: .color(ink.opacity(strength * progress)))
+    }
+
+    private func inkStage(from start: CGFloat, to end: CGFloat) -> Double {
+        guard let printProgress else { return Double(progress) }
+        let fraction = min(1, max(0, (printProgress - start) / (end - start)))
+        return Double(fraction * fraction * (3 - 2 * fraction))
+    }
+
+    private func carvedLines(_ shape: Path, color: Color? = nil, strength: Double = 0.84) {
+        context.stroke(shape, with: .color((color ?? carving).opacity(strength * inkStage(from: 0.35, to: 0.86))),
+                       style: StrokeStyle(lineWidth: max(0.9, unit * 0.0044), lineCap: .round, lineJoin: .round))
+    }
+
+    private func stampPoint(x: CGFloat, y: CGFloat) -> (CGFloat, CGFloat) -> CGPoint {
+        let center = anchor(x, y)
+        let scale = unit
+        return { dx, dy in CGPoint(x: center.x + dx * scale, y: center.y + dy * scale) }
     }
 
     private func anchor(_ x: CGFloat, _ y: CGFloat) -> CGPoint {

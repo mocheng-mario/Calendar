@@ -29,11 +29,12 @@ struct CalendarThemeScene: Decodable, Equatable {
         let colors: [String]
         let startMs: Int?
         let count: Int?
+        let printInPlace: Bool
         let motif: CalendarWoodcutArtwork.Motif?
         let diorama: CalendarDioramaArtwork.Subject?
         let handDrawn: CalendarHandDrawnArtwork.Subject?
 
-        private enum CodingKeys: String, CodingKey { case type, colors, startMs, count, motif }
+        private enum CodingKeys: String, CodingKey { case type, colors, startMs, count, motif, printInPlace }
 
         init(from decoder: Decoder) throws {
             let values = try decoder.container(keyedBy: CodingKeys.self)
@@ -42,6 +43,7 @@ struct CalendarThemeScene: Decodable, Equatable {
             colors = try values.decode([String].self, forKey: .colors)
             startMs = try values.decodeIfPresent(Int.self, forKey: .startMs)
             count = try values.decodeIfPresent(Int.self, forKey: .count)
+            printInPlace = kind == .woodcut ? (try values.decodeIfPresent(Bool.self, forKey: .printInPlace) ?? false) : false
             motif = kind == .woodcut ? try values.decode(CalendarWoodcutArtwork.Motif.self, forKey: .motif) : nil
             diorama = kind == .diorama ? try values.decode(CalendarDioramaArtwork.Subject.self, forKey: .motif) : nil
             handDrawn = kind == .handDrawn ? try values.decode(CalendarHandDrawnArtwork.Subject.self, forKey: .motif) : nil
@@ -325,7 +327,7 @@ struct CalendarThemeSceneView: View {
                     guard let motif = layer.motif else { continue }
                     let progress = CGFloat(min(1, localTime / (duration - start)))
                     CalendarWoodcutArtwork.draw(motif, in: context, size: size, colors: colors,
-                                                progress: progress, count: layer.count ?? 10)
+                                                progress: progress, count: layer.count ?? 10, printInPlace: layer.printInPlace)
                 case .diorama:
                     guard let subject = layer.diorama else { continue }
                     let progress = CGFloat(min(1, localTime / (duration - start)))
