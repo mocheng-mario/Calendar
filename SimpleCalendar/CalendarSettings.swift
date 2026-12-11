@@ -130,7 +130,8 @@ final class CalendarSettings: ObservableObject {
         if matchesSource, let path = marker?["file"] as? String, path.hasPrefix("/") {
             let file = URL(fileURLWithPath: path).standardizedFileURL
             let key = CalendarThemeVisibility.fileKey(file)
-            guard CalendarThemeVisibility.allowRestore(savedSource, override: visibility[key], in: defaults),
+            guard CalendarThemeVisibility.allowFileRestore(savedSource, file: file, override: visibility[key], in: defaults,
+                  validating: { (try? CalendarCustomTheme(source: $0)) != nil }),
                   let source = try? CalendarThemeVisibility.overridden(savedSource, key: key, values: visibility),
                   let theme = try? CalendarCustomTheme(source: source) else { return (nil, nil) }
             return (theme, file)

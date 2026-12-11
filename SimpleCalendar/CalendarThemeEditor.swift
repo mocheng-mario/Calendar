@@ -888,28 +888,18 @@ struct CalendarThemeEditor: View {
     }
 
     private enum ThemeFileError: LocalizedError {
-        case unsupportedFile, tooLarge, invalidEncoding, folderUnavailable
+        case tooLarge, folderUnavailable
 
         var errorDescription: String? {
             switch self {
-            case .unsupportedFile: return "请选择一个 v2 .json 主题文件。"
             case .tooLarge: return "主题配置最大为 64 KB。"
-            case .invalidEncoding: return "主题文件需要使用 UTF-8 编码。"
             case .folderUnavailable: return "无法打开主题文件夹。"
             }
         }
     }
 
     private static func readThemeSource(from url: URL) throws -> String {
-        guard url.pathExtension.lowercased() == "json", try url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true else {
-            throw ThemeFileError.unsupportedFile
-        }
-        let file = try FileHandle(forReadingFrom: url)
-        defer { try? file.close() }
-        let data = try file.read(upToCount: CalendarCustomTheme.maximumSourceBytes + 1) ?? Data()
-        guard data.count <= CalendarCustomTheme.maximumSourceBytes else { throw ThemeFileError.tooLarge }
-        guard let source = String(data: data, encoding: .utf8) else { throw ThemeFileError.invalidEncoding }
-        return source
+        try CalendarThemeSourceFile.read(from: url)
     }
 
     private func loadThemes() {

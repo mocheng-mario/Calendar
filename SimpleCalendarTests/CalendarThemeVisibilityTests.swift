@@ -67,4 +67,43 @@ final class CalendarThemeVisibilityTests: XCTestCase {
         XCTAssertTrue(CalendarThemeVisibility.allowRestore(hidden, override: true, in: defaults))
         XCTAssertNil(defaults.object(forKey: CalendarThemeVisibility.activeSourceKey))
     }
+
+    func testColdExternalVisibilityUsesThatFileKeepsLastSnapshotAndHonorsLocalOverride() throws {
+        let suite = "CalendarFileVisibility." + UUID().uuidString
+        let prefs = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { prefs.removePersistentDomain(forName: suite) }
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: false)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let selected = root.appendingPathComponent("chosen.json")
+        let other = root.appendingPathComponent("unrelated.json")
+        let hidden = try CalendarThemeVisibility.setting(false, in: old)
+        func saveSnapshot() {
+            prefs.set(old, forKey: CalendarThemeVisibility.activeSourceKey)
+            prefs.set(["file": selected.path], forKey: CalendarThemeVisibility.activeOriginKey)
+        }
+        func restored(_ value: Bool? = nil) -> Bool {
+            CalendarThemeVisibility.allowFileRestore(old, file: selected, override: value, in: prefs,
+                                                     validating: { $0 == hidden })
+        }
+        saveSnapshot()
+        try hidden.write(to: other, atomically: true, encoding: .utf8)
+        XCTAssertTrue(restored()) // selected file temporarily missing; unrelated file must not be inspected
+        for fileText in [old.replacingOccurrences(of: "同名", with: "新颜色"), "{",
+                         #"{"version":2,"showInApp":false}"#, String(repeating: "x", count: 65_537)] {
+            try fileText.write(to: selected, atomically: true, encoding: .utf8)
+            XCTAssertTrue(restored())
+            XCTAssertEqual(prefs.string(forKey: CalendarThemeVisibility.activeSourceKey), old)
+        }
+        try hidden.write(to: selected, atomically: true, encoding: .utf8)
+        XCTAssertTrue(restored(true))
+        XCTAssertEqual(prefs.string(forKey: CalendarThemeVisibility.activeSourceKey), old)
+        XCTAssertFalse(restored())
+        XCTAssertNil(prefs.object(forKey: CalendarThemeVisibility.activeSourceKey))
+        XCTAssertNil(prefs.object(forKey: CalendarThemeVisibility.activeOriginKey))
+        saveSnapshot()
+        try old.write(to: selected, atomically: true, encoding: .utf8)
+        XCTAssertFalse(restored(false))
+        XCTAssertNil(prefs.object(forKey: CalendarThemeVisibility.activeSourceKey))
+    }
 }
