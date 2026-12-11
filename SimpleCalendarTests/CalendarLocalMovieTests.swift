@@ -96,8 +96,7 @@ final class CalendarLocalMovieTests: XCTestCase {
         let bookmark = try CalendarMovieFolder.makeBookmark(root)
         let clip = CalendarLocalClip(group: .festivals, id: "springFestival")
         let actual = try XCTUnwrap(CalendarMovieFolder.open(clip, bookmark: bookmark, bundledRoot: pack))
-        XCTAssertEqual(actual.file.resolvingSymlinksInPath().path,
-                       group.appendingPathComponent("springFestival.mp4").resolvingSymlinksInPath().path)
+        XCTAssertFalse(actual.file.isFileURL) // External playback never reopens the selected path.
         let missing = CalendarLocalClip(group: .festivals, id: "newYearsDay")
         XCTAssertNil(CalendarMovieFolder.open(missing, bookmark: bookmark, bundledRoot: pack))
         try fm.createSymbolicLink(at: group.appendingPathComponent("newYearsDay.mp4"), withDestinationURL: existing)
@@ -597,8 +596,9 @@ final class CalendarLocalMovieTests: XCTestCase {
         }
         try fixturePicture(root.appendingPathComponent("festivals/qingming.png"))
         try fixturePicture(root.appendingPathComponent("solarTerms/qingming.png"), red: 0, green: 1)
+        let bookmark = try CalendarMovieFolder.makeBookmark(root)
         func request(_ group: CalendarLocalClip.Group, _ id: String, _ reduced: Bool) -> CalendarMovieRequest {
-            .init(id: UUID(), clip: .init(group: group, id: id), bookmark: Data(), reduceMotion: reduced)
+            .init(id: UUID(), clip: .init(group: group, id: id), bookmark: bookmark, reduceMotion: reduced)
         }
         let a = request(.festivals, "springFestival", true), b = request(.festivals, "qingming", false)
         let skipped = request(.solarTerms, "qingming", true), c = request(.festivals, "newYearsDay", false)
@@ -635,4 +635,167 @@ final class CalendarLocalMovieTests: XCTestCase {
         XCTAssertEqual(surface.displayedRequest, c); XCTAssertNotNil(surface.visiblePlayer); XCTAssertNil(s.still)
     }
 
+    /// A benign editor saves a new file while this date is still displayed. The existing
+    /// lease must keep the original movie; the next read must see the replacement.
+    @MainActor
+    func testPrivateMovieIsStableAcrossAtomicReplacementAndNormalStop() async throws {
+        let root = try resourceFixture()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let clip = CalendarLocalClip(group: .festivals, id: "springFestival")
+        let bookmark = try CalendarMovieFolder.makeBookmark(root)
+        let dst = root.appendingPathComponent("festivals/springFestival.mp4")
+        let a = try XCTUnwrap(lease(.festivals, "springFestival"))
+        let b = try XCTUnwrap(lease(.festivals, "qingming"))
+        try Data(contentsOf: a.file).write(to: dst, options: .atomic)
+        let privateA = try XCTUnwrap(CalendarMovieFolder.open(clip, bookmark: bookmark, bundledRoot: pack))
+        XCTAssertFalse(privateA.file.isFileURL)
+        try Data(contentsOf: b.file).write(to: dst, options: .atomic)
+        let privateB = try XCTUnwrap(CalendarMovieFolder.open(clip, bookmark: bookmark, bundledRoot: pack))
+        XCTAssertNotEqual(privateA.file, privateB.file)
+        let player = CalendarMovieSession()
+        defer { player.stop() }
+        func poster(_ source: CalendarMovieFolder.Lease) async throws -> [UInt8] {
+            let req = CalendarMovieRequest(id: UUID(), clip: clip, bookmark: bookmark, reduceMotion: true)
+            await player.start(req, loadImage: { _,_ in nil }, loadSource: { _,_ in source })
+            XCTAssertNil(player.player)
+            return try signature(player.still)
+        }
+        let originalA = try await poster(a), originalB = try await poster(b)
+        XCTAssertNotEqual(originalA, originalB)
+        let heldA = try await poster(privateA), heldB = try await poster(privateB)
+        XCTAssertEqual(heldA, originalA); XCTAssertEqual(heldB, originalB)
+        // Exercise native metadata and ordinary playback via the private delegate *after* the source is gone.
+        try FileManager.default.removeItem(at: dst)
+        let asset = privateA.asset()
+        let tracks = try await asset.loadTracks(withMediaType: .video)
+        XCTAssertEqual(tracks.count, 1)
+        let surface = CalendarMovieViewport(frame: CGRect(x: 0, y: 0, width: 80, height: 60))
+        let req = CalendarMovieRequest(id: UUID(), clip: clip, bookmark: bookmark, reduceMotion: false)
+        player.connect(surface, for: req)
+        await player.start(req, loadSource: { _,_ in privateA })
+        for _ in 0..<180 where surface.displayedRequest != req {
+            CATransaction.flush(); try await Task.sleep(nanoseconds: 10_000_000)
+        }
+        let running = try XCTUnwrap(surface.visiblePlayer)
+        XCTAssertEqual(surface.displayedRequest, req); XCTAssertTrue(surface.videoLayer.isReadyForDisplay)
+        player.stop()
+        XCTAssertNil(running.currentItem); XCTAssertNil(surface.displayedRequest)
+        player.disconnect(surface)
+    }
+
+    @MainActor
+    func testPrivateMovieEndsAtVideoSampleNotTrailingAudioAndReleasesItsLease() async throws {
+        // Generated 96x72 solid-color H.264 (0.75s) + silent AAC (14s); no network or extra tools.
+        let fixture = repo.appendingPathComponent("SimpleCalendarTests/Fixtures/short-picture-long-audio.mp4")
+        let root = try resourceFixture()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let clip = CalendarLocalClip(group: .festivals, id: "newYearsDay")
+        try FileManager.default.copyItem(at: fixture, to: root.appendingPathComponent("festivals/newYearsDay.mp4"))
+        let bookmark = try CalendarMovieFolder.makeBookmark(root)
+        let s = CalendarMovieSession()
+        defer { s.stop() }
+        weak var weakLease: CalendarMovieFolder.Lease?
+        do {
+            let source = try XCTUnwrap(CalendarMovieFolder.open(clip, bookmark: bookmark, bundledRoot: pack))
+            weakLease = source
+            let asset = source.asset()
+            let whole = try await asset.load(.duration)
+            let tracks = try await asset.loadTracks(withMediaType: .video)
+            let track = try XCTUnwrap(tracks.first)
+            let range = try await track.load(.timeRange)
+            XCTAssertGreaterThan(whole.seconds, 10)
+            XCTAssertEqual(range.duration.seconds, 0.75, accuracy: 0.04)
+            let req = CalendarMovieRequest(id: UUID(), clip: clip, bookmark: bookmark, reduceMotion: false)
+            await s.start(req, loadSource: { _,_ in source })
+            let item = try XCTUnwrap(s.player?.currentItem)
+            XCTAssertEqual(item.forwardPlaybackEndTime.seconds, CMTimeRangeGetEnd(range).seconds, accuracy: 0.01)
+        }
+        for _ in 0..<120 where s.still == nil { try await Task.sleep(nanoseconds: 30_000_000) }
+        let end = try signature(s.still)
+        XCTAssertNil(s.player); XCTAssertNil(weakLease)
+        await s.start(clip, bookmark: bookmark, reduceMotion: true, bundledRoot: pack)
+        XCTAssertNil(s.player); XCTAssertEqual(try signature(s.still), end)
+    }
+
+    @MainActor
+    func testPrivateLeaseReleasedOnDecoderFailureAndStopBeforeEnd() async throws {
+        let root = try resourceFixture()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let dst = root.appendingPathComponent("festivals/newYearsDay.mp4")
+        let clip = CalendarLocalClip(group: .festivals, id: "newYearsDay")
+        let bookmark = try CalendarMovieFolder.makeBookmark(root)
+        let s = CalendarMovieSession()
+        defer { s.stop() }
+        let good = try XCTUnwrap(lease(.festivals, "newYearsDay"))
+        try FileManager.default.copyItem(at: good.file, to: dst)
+        weak var running: CalendarMovieFolder.Lease?
+        do {
+            let l = try XCTUnwrap(CalendarMovieFolder.open(clip, bookmark: bookmark, bundledRoot: pack))
+            running = l
+            let req = CalendarMovieRequest(id: UUID(), clip: clip, bookmark: bookmark, reduceMotion: false)
+            await s.start(req, loadSource: { _, _ in l })
+            XCTAssertNotNil(s.player)
+        }
+        XCTAssertNotNil(running)
+        s.stop()
+        XCTAssertNil(running); XCTAssertNil(s.player)
+        // Interrupted export: only the original MP4 header was written, no media tracks.
+        let header = try Data(contentsOf: good.file).prefix(24)
+        try header.write(to: dst, options: .atomic)
+        weak var failed: CalendarMovieFolder.Lease?
+        let req = CalendarMovieRequest(id: UUID(), clip: clip, bookmark: bookmark, reduceMotion: false)
+        do {
+            let l = try XCTUnwrap(CalendarMovieFolder.open(clip, bookmark: bookmark, bundledRoot: pack))
+            failed = l
+            await s.start(req, loadImage: { _, _ in nil }, loadSource: { _, _ in l })
+        }
+        XCTAssertTrue(s.failed(req)); XCTAssertNil(s.player); XCTAssertNil(failed)
+    }
+
+    func testFolderPickerAndPlaybackAgreeOnOneCategoryAndSystemTemporaryAlias() throws {
+        let fm = FileManager.default
+        let root = URL(fileURLWithPath: "/tmp/calendar-folder-\(UUID().uuidString)", isDirectory: true)
+        try fm.createDirectory(at: root, withIntermediateDirectories: false)
+        defer { try? fm.removeItem(at: root) }
+        let onlyGroup = root.appendingPathComponent("solarTerms", isDirectory: true)
+        try fm.createDirectory(at: onlyGroup, withIntermediateDirectories: false)
+        let original = try XCTUnwrap(lease(.solarTerms, "qingming"))
+        try fm.copyItem(at: original.file, to: onlyGroup.appendingPathComponent("qingming.mp4"))
+        let saved = try CalendarMovieFolder.makeBookmark(root)
+        let clip = CalendarLocalClip(group: .solarTerms, id: "qingming")
+        XCTAssertNotNil(CalendarMovieFolder.open(clip, bookmark: saved, bundledRoot: pack))
+        let empty = root.appendingPathComponent("empty", isDirectory: true)
+        try fm.createDirectory(at: empty, withIntermediateDirectories: false)
+        XCTAssertThrowsError(try CalendarMovieFolder.makeBookmark(empty))
+        // No replacement was returned for the empty folder. The previous selection is still usable.
+        XCTAssertNotNil(CalendarMovieFolder.open(clip, bookmark: saved, bundledRoot: pack))
+    }
+
+    @MainActor
+    func testLateFirstPictureUsesTheMovieTimelineInPlaybackAndReduceMotion() async throws {
+        // The first 1.5 seconds are an empty video edit; picture runs to 2.25s while audio runs to 14s.
+        let fixture = repo.appendingPathComponent("SimpleCalendarTests/Fixtures/late-picture-long-audio.mp4")
+        let root = try resourceFixture()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let clip = CalendarLocalClip(group: .festivals, id: "newYearsDay")
+        try FileManager.default.copyItem(at: fixture, to: root.appendingPathComponent("festivals/newYearsDay.mp4"))
+        let bookmark = try CalendarMovieFolder.makeBookmark(root)
+        let source = try XCTUnwrap(CalendarMovieFolder.open(clip, bookmark: bookmark, bundledRoot: pack))
+        let asset = source.asset(), generator = AVAssetImageGenerator(asset: asset)
+        generator.appliesPreferredTrackTransform = true
+        generator.requestedTimeToleranceBefore = .zero; generator.requestedTimeToleranceAfter = .zero
+        let expected = try await generator.image(at: CMTime(value: 53, timescale: 24))
+        XCTAssertEqual(expected.actualTime.seconds, 53.0 / 24, accuracy: 0.001)
+        let color = try signature(expected.image)
+        let s = CalendarMovieSession()
+        defer { s.stop() }
+        await s.start(clip, bookmark: bookmark, reduceMotion: false, bundledRoot: pack)
+        let player = try XCTUnwrap(s.player), item = try XCTUnwrap(player.currentItem)
+        XCTAssertGreaterThanOrEqual(player.currentTime().seconds, 1.49)
+        XCTAssertEqual(item.forwardPlaybackEndTime.seconds, 2.25, accuracy: 0.01)
+        for _ in 0..<120 where s.still == nil { try await Task.sleep(nanoseconds: 30_000_000) }
+        XCTAssertNil(s.player); XCTAssertEqual(try signature(s.still), color)
+        await s.start(clip, bookmark: bookmark, reduceMotion: true, bundledRoot: pack)
+        XCTAssertNil(s.player); XCTAssertEqual(try signature(s.still), color)
+    }
 }
