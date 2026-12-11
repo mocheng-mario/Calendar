@@ -31,6 +31,7 @@
 		AC10000000000000000000C3 /* CalendarRedlineBackdrop.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC10000000000000000000C4 /* CalendarRedlineBackdrop.swift */; };
 		AC100000000000000000003B /* CalendarWoodcutTheme.json in Resources */ = {isa = PBXBuildFile; fileRef = AC100000000000000000003C /* CalendarWoodcutTheme.json */; };
 		AC1000000000000000000053 /* CalendarHandDrawnArtwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC1000000000000000000054 /* CalendarHandDrawnArtwork.swift */; };
+		AC1000000000000000000055 /* CalendarAstronomyInstrument.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC1000000000000000000056 /* CalendarAstronomyInstrument.swift */; };
 		AC1000000000000000000059 /* CalendarLacquerDecoration.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC100000000000000000005A /* CalendarLacquerDecoration.swift */; };
 		AC100000000000000000005B /* CalendarLacquerTheme.json in Resources */ = {isa = PBXBuildFile; fileRef = AC100000000000000000005C /* CalendarLacquerTheme.json */; };
 		F27100000000000000000011 /* CalendarLocalMovie.swift in Sources */ = {isa = PBXBuildFile; fileRef = F27100000000000000000001 /* CalendarLocalMovie.swift */; };
@@ -84,6 +85,7 @@
 		AC10000000000000000000C4 /* CalendarRedlineBackdrop.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarRedlineBackdrop.swift; sourceTree = "<group>"; };
 		AC100000000000000000003C /* CalendarWoodcutTheme.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; name = CalendarWoodcutTheme.json; path = Themes/CalendarWoodcutTheme.json; sourceTree = SOURCE_ROOT; };
 		AC1000000000000000000054 /* CalendarHandDrawnArtwork.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarHandDrawnArtwork.swift; sourceTree = "<group>"; };
+		AC1000000000000000000056 /* CalendarAstronomyInstrument.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarAstronomyInstrument.swift; sourceTree = "<group>"; };
 		AC100000000000000000005A /* CalendarLacquerDecoration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarLacquerDecoration.swift; sourceTree = "<group>"; };
 		AC100000000000000000005C /* CalendarLacquerTheme.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; name = CalendarLacquerTheme.json; path = Themes/CalendarLacquerTheme.json; sourceTree = SOURCE_ROOT; };
 		F27100000000000000000001 /* CalendarLocalMovie.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarLocalMovie.swift; sourceTree = "<group>"; };
@@ -141,6 +143,7 @@
 				AC10000000000000000000C4 /* CalendarRedlineBackdrop.swift */,
 				AC100000000000000000003C /* CalendarWoodcutTheme.json */,
 				AC1000000000000000000054 /* CalendarHandDrawnArtwork.swift */,
+				AC1000000000000000000056 /* CalendarAstronomyInstrument.swift */,
 				AC100000000000000000005A /* CalendarLacquerDecoration.swift */,
 				AC100000000000000000005C /* CalendarLacquerTheme.json */,
 				F27100000000000000000001 /* CalendarLocalMovie.swift */,
@@ -283,6 +286,7 @@
 				AC10000000000000000000C3 /* CalendarRedlineBackdrop.swift in Sources */,
 				AC1000000000000000000045 /* CalendarDioramaArtwork.swift in Sources */,
 				AC1000000000000000000053 /* CalendarHandDrawnArtwork.swift in Sources */,
+				AC1000000000000000000055 /* CalendarAstronomyInstrument.swift in Sources */,
 				AC1000000000000000000059 /* CalendarLacquerDecoration.swift in Sources */,
 				F27100000000000000000011 /* CalendarLocalMovie.swift in Sources */,
 				C73100000000000000000011 /* CalendarThemeVisibility.swift in Sources */,

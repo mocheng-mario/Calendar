@@ -64,6 +64,7 @@ struct CalendarThemeScene: Decodable, Equatable {
     let palette: Palette
     let layers: [Layer]
     let cues: [Cue]?
+    let astronomyEvent: CalendarAstronomyEvent?
     let lacquerFlower: CalendarLacquerFlower?
     let lacquerFestival: CalendarLacquerFestival?
 

@@ -68,13 +68,14 @@ enum CalendarBundledTheme: String, CaseIterable {
 }
 
 enum CalendarThemeTypography: String, Decodable {
-    case system, woodcut, diorama, painting
+    case system, woodcut, diorama, painting, astronomy
 
     var numberDesign: Font.Design {
         switch self {
         case .system: return .default
         case .woodcut, .painting: return .serif
         case .diorama: return .rounded
+        case .astronomy: return .monospaced
         }
     }
 
@@ -92,7 +93,7 @@ enum CalendarThemeTypography: String, Decodable {
 
 struct CalendarCustomTheme: Equatable {
     static let maximumSourceBytes = 65_536
-    enum Appearance: String, Decodable { case lacquer }
+    enum Appearance: String, Decodable { case astronomy, lacquer }
 
     let source: String
     let name: String

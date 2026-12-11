@@ -41,19 +41,7 @@ final class CalendarModel: ObservableObject {
     }
 
     func days(startingOn firstWeekday: Int) -> [CalendarDay] {
-        let calendar = CalendarDates.gregorian
-        guard let month = calendar.dateInterval(of: .month, for: selectedDate) else {
-            return []
-        }
-
-        let weekday = calendar.component(.weekday, from: month.start)
-        let leadingDays = (weekday - firstWeekday + 7) % 7
-        return (0..<42).compactMap { index in
-            guard let date = calendar.date(
-                byAdding: .day, value: index - leadingDays, to: month.start
-            ) else { return nil }
-            return CalendarDay(date: date, isCurrentMonth: date >= month.start && date < month.end)
-        }
+        CalendarDay.month(containing: selectedDate, startingOn: firstWeekday)
     }
 
     func select(_ date: Date) {
@@ -164,6 +152,17 @@ struct CalendarDay: Identifiable {
     var id: Date { date }
     var weekdayName: String { Self.weekdayNames[weekday - 1] }
     var isWeekend: Bool { weekday == 1 || weekday == 7 }
+
+    static func month(containing selectedDate: Date, startingOn firstWeekday: Int) -> [CalendarDay] {
+        let calendar = CalendarDates.gregorian
+        guard let month = calendar.dateInterval(of: .month, for: selectedDate) else { return [] }
+        let weekday = calendar.component(.weekday, from: month.start)
+        let leadingDays = (weekday - firstWeekday + 7) % 7
+        return (0..<42).compactMap { index in
+            guard let date = calendar.date(byAdding: .day, value: index - leadingDays, to: month.start) else { return nil }
+            return CalendarDay(date: date, isCurrentMonth: date >= month.start && date < month.end)
+        }
+    }
 
     func festival(solarTerm: String? = nil) -> Festival? {
         if solarTerm == "清明" { return .qingming }

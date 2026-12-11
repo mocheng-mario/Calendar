@@ -71,7 +71,9 @@ struct CalendarPopoverView: View {
         let selectedSchedules = scheduleDays[model.selectedDate] ?? []
         let details = detailsPane(day: days.first { $0.date == model.selectedDate }, holidays: holidays,
                                   schedules: selectedSchedules, width: layout.detailsWidth)
-        let calendar = calendarGrid(days, holidays: holidays, scheduleDays: scheduleDays)
+        let instrumentHeight = layout.height < 365 ? CalendarAstronomyInstrument.compactHeight
+                                                 : CalendarAstronomyInstrument.regularHeight
+        let calendar = calendarGrid(days, holidays: holidays, scheduleDays: scheduleDays, instrumentHeight: instrumentHeight)
             .frame(width: CGFloat(layout.calendarWidth))
         HStack(alignment: .top, spacing: 0) {
             if layout.detailsSide == .left {
@@ -224,7 +226,7 @@ struct CalendarPopoverView: View {
     }
 
     private func calendarGrid(_ days: [CalendarDay], holidays: HolidayCalendar,
-                              scheduleDays: [Date: [CalendarSchedule]]) -> some View {
+                              scheduleDays: [Date: [CalendarSchedule]], instrumentHeight: CGFloat) -> some View {
         let panelShape = RoundedRectangle(cornerRadius: 11)
         let gridInset = palette.isLacquer ? CalendarLacquerDecoration.gridInset : 8
         let month = CalendarDates.gregorian.component(.month, from: model.selectedDate)
@@ -234,6 +236,12 @@ struct CalendarPopoverView: View {
                 .frame(height: Self.monthHeaderHeight)
                 .background(movieBackdropOpacity == nil ? (Color(themeHex: scenePalette?.toolbarBackground) ?? palette.toolbar) : .clear)
 
+            if palette.isAstronomy {
+                CalendarAstronomyInstrument(lunarDate: LunarDate(date: model.selectedDate),
+                                            presentation: playback.presentation, height: instrumentHeight)
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 4)
+            }
             if palette.isLacquer {
                 CalendarLacquerDecoration(placement: .frieze, month: month, presentation: playback.presentation)
                     .frame(height: CalendarLacquerDecoration.friezeHeight)
@@ -656,7 +664,7 @@ private struct CalendarDayCell: View {
     private var selectedDateBackground: Color? {
         isSelected ? Color(themeHex: scenePalette?.selectedDateBackground) : nil
     }
-    private var compactDate: Bool { palette.isLacquer && height < 35 }
+    private var compactDate: Bool { (palette.isAstronomy || palette.isLacquer) && height < 35 }
 
     var body: some View {
         Button(action: action) {
@@ -800,66 +808,68 @@ struct CalendarPalette {
     let appearance: CalendarCustomTheme.Appearance?
     let speedLines: CalendarThemeRules.SpeedLines?
 
+    var isAstronomy: Bool { appearance == .astronomy }
     var isLacquer: Bool { appearance == .lacquer }
 
     var background: Color {
         if isLacquer { return color(0x271A21, 0x100D13) }
-        return color(0xF4F5F6, 0x23252A)
+        return isAstronomy ? color(0x19283A, 0x0D1624) : color(0xF4F5F6, 0x23252A)
     }
     var surface: Color {
         if isLacquer { return color(0x302029, 0x1B131D) }
         if let color = Color(themeHex: speedLines?.surface) { return color }
-        return color(0xFFFFFF, 0x2B2D32)
+        return isAstronomy ? color(0x1C2C41, 0x111D2E) : color(0xFFFFFF, 0x2B2D32)
     }
     var toolbar: Color {
         if isLacquer { return color(0x592733, 0x401D2B) }
         if let stripe = Color(themeHex: speedLines?.stripe) { return stripe.opacity(isDark ? 0.19 : 0.10) }
-        return theme.fill.opacity(isDark ? 0.10 : 0.13)
+        return isAstronomy ? color(0x2D425C, 0x21354E) : theme.fill.opacity(isDark ? 0.10 : 0.13)
     }
     var divider: Color {
         if isLacquer { return Color(hex: 0x89674F) }
-        return color(0xDCDFE4, 0x41444C)
+        return isAstronomy ? color(0x6A6A69, 0x5E584E) : color(0xDCDFE4, 0x41444C)
     }
     var primary: Color {
         if isLacquer { return Color(hex: 0xFFF0DB) }
-        return color(0x303640, 0xF2F3F6)
+        return isAstronomy ? Color(hex: 0xF7EED9) : color(0x303640, 0xF2F3F6)
     }
     var secondary: Color {
         if isLacquer { return Color(hex: 0xD4B9B5) }
-        return color(0x616976, 0xB9C0CA)
+        return isAstronomy ? Color(hex: 0xB1C4D6) : color(0x616976, 0xB9C0CA)
     }
     var muted: Color {
         if isLacquer { return Color(hex: 0xAD9197) }
-        return color(0x707884, 0x9DA5B3)
+        return isAstronomy ? Color(hex: 0x8499AF) : color(0x707884, 0x9DA5B3)
     }
     var weekend: Color {
         if isLacquer { return Color(hex: 0xF1BE89) }
-        return color(0xB73E38, 0xFF918B)
+        return isAstronomy ? Color(hex: 0xE8BD80) : color(0xB73E38, 0xFF918B)
     }
     var selection: Color {
         if isLacquer { return Color(hex: 0xE8BA79) }
         if let stripe = Color(themeHex: speedLines?.stripe) { return stripe }
-        return isDark ? theme.fill : theme.outline
+        return isAstronomy ? Color(hex: 0xD8AD73) : (isDark ? theme.fill : theme.outline)
     }
     var today: Color {
         if isLacquer { return Color(hex: 0xEBC697) }
         if let highlight = Color(themeHex: speedLines?.highlight) { return highlight }
-        return theme.fill
+        return isAstronomy ? Color(hex: 0xE3C594) : theme.fill
     }
     var todayText: Color { Color(hex: 0x24242A) }
     var todaySubtitle: Color { Color(hex: 0x47404A) }
     var solarTerm: Color {
         if isLacquer { return Color(hex: 0x9CCAC1) }
-        return color(0x287153, 0x8AD0AA)
+        return isAstronomy ? Color(hex: 0x9ACFC8) : color(0x287153, 0x8AD0AA)
     }
 
     func holiday(_ holiday: HolidayDay) -> Color {
         if isLacquer { return holiday.isOffDay ? weekend : solarTerm }
+        if isAstronomy { return holiday.isOffDay ? weekend : Color(hex: 0xABCFF4) }
         return holiday.isOffDay ? weekend : color(0x286799, 0x9ABFF0)
     }
 
     func festival(_ festival: Festival) -> Color {
-        if isLacquer { return weekend }
+        if isAstronomy || isLacquer { return weekend }
         switch festival {
         case .springFestival, .springFestivalEve, .lanternFestival: return color(0xAD3733, 0xFF9B93)
         case .dragonBoatFestival, .qingming: return color(0x276C51, 0x82CBA9)

@@ -407,7 +407,7 @@ struct CalendarThemeEditor: View {
                                       appearance: theme?.appearance, speedLines: theme?.rules(isDark: isDark).speedLines)
         let canPreviewMonth = item?.scene != nil || palette.appearance != nil || palette.speedLines != nil
         let showMonth = canPreviewMonth && previewMode == .month
-        let previewHeight: CGFloat = showMonth && palette.isLacquer ? 285 : 190
+        let previewHeight: CGFloat = showMonth && palette.isAstronomy ? 312 : (showMonth && palette.isLacquer ? 285 : 190)
 
         return VStack(alignment: .leading, spacing: 8) {
             HStack {
@@ -634,14 +634,19 @@ struct CalendarThemeEditor: View {
         let selectedDateBackground = Color(themeHex: scenePalette?.selectedDateBackground)
         let titleGlow = presentation?.hasCue(.monthTitle, effect: .glow) == true
         let buttonGlow = presentation?.hasCue(.buttons, effect: .glow) == true
+        let sampleDate = palette.isAstronomy ? astronomyPreviewDate(for: item?.scene?.astronomyEvent) : nil
+        let sampleDays = sampleDate.map { CalendarDay.month(containing: $0, startingOn: settings.firstWeekday) } ?? []
+        let month = sampleDate.map { CalendarDates.gregorian.component(.month, from: $0) } ?? 2
         let friezeSpace = palette.isLacquer ? CalendarLacquerDecoration.friezeHeight + 8 : 0
         let gridPadding = palette.isLacquer ? CalendarLacquerDecoration.gridInset - 10 : 0
         return GeometryReader { geometry in
-            let rowHeight = max(18, (geometry.size.height - 90 - friezeSpace) / 5)
+            let rowHeight = sampleDate == nil
+                ? max(18, (geometry.size.height - 90 - friezeSpace) / 5)
+                : max(24, (geometry.size.height - 144) / 6)
             VStack(spacing: 8) {
                 HStack(spacing: 10) {
                     previewArrow("chevron.left", scenePalette: scenePalette, glow: buttonGlow)
-                    Text("02")
+                    Text(String(format: "%02d", month))
                         .font(.system(.headline, design: palette.typography.numberDesign).monospacedDigit())
                         .tracking(selectedDateBackground == nil ? 0 : 1)
                         .foregroundStyle(Color(themeHex: scenePalette?.monthTitle) ?? palette.primary)
@@ -654,8 +659,12 @@ struct CalendarThemeEditor: View {
                 .frame(height: 29)
                 .background(movieOpacity == nil ? (Color(themeHex: scenePalette?.toolbarBackground) ?? palette.toolbar) : .clear,
                             in: RoundedRectangle(cornerRadius: 6))
+                if let sampleDate {
+                    CalendarAstronomyInstrument(lunarDate: LunarDate(date: sampleDate), presentation: presentation,
+                                                height: CalendarAstronomyInstrument.compactHeight)
+                }
                 if palette.isLacquer {
-                    CalendarLacquerDecoration(placement: .frieze, month: 2, presentation: presentation)
+                    CalendarLacquerDecoration(placement: .frieze, month: month, presentation: presentation)
                         .frame(height: CalendarLacquerDecoration.friezeHeight)
                 }
                 HStack(spacing: 4) {
@@ -671,12 +680,16 @@ struct CalendarThemeEditor: View {
                 }
                 .padding(.horizontal, gridPadding)
                 LazyVGrid(columns: columns, spacing: 3) {
-                    ForEach(1...31, id: \.self) { day in
-                        let compact = palette.isLacquer && rowHeight < 35
-                        if day == 22 {
+                    ForEach(0..<(sampleDate == nil ? 31 : sampleDays.count), id: \.self) { index in
+                        let sampleDay = sampleDate == nil ? nil : sampleDays[index]
+                        let day = sampleDay?.day ?? index + 1
+                        let selected = sampleDay.map { $0.date == sampleDate } ?? (day == 22)
+                        let compact = (sampleDay != nil || palette.isLacquer) && rowHeight < 35
+                        if selected {
                             previewCell(item, palette: palette, scenePalette: scenePalette,
                                         pulse: presentation?.hasCue(.selectedDate, effect: .pulse) == true,
                                         subtitleVisible: presentation?.selectedDateLabelVisible,
+                                        day: day, lunarLabel: sampleDay?.lunarDate?.gridLabel,
                                         compact: compact)
                                 .frame(maxWidth: .infinity)
                                 .frame(height: rowHeight)
@@ -687,16 +700,24 @@ struct CalendarThemeEditor: View {
                                                       lineWidth: selectedDateBackground == nil ? 1 : 1.4)
                                 }
                         } else {
-                            let weekday = (firstWeekday + day - 1) % 7
-                            let weekend = weekday == 0 || weekday == 6
+                            let weekday = (firstWeekday + index) % 7
+                            let weekend = sampleDay?.isWeekend ?? (weekday == 0 || weekday == 6)
                             let themed = weekend ? scenePalette?.weekendNumber ?? scenePalette?.dayNumber : scenePalette?.dayNumber
-                            Text(day.formatted())
-                                .font(.system(size: compact ? 14 : 16, weight: palette.typography.numberWeight,
-                                              design: palette.typography.numberDesign).monospacedDigit())
-                                .foregroundStyle(Color(themeHex: themed) ?? (weekend ? palette.weekend : palette.primary))
-                                .calendarSceneDateBackground(scenePalette)
-                                .frame(maxWidth: .infinity)
-                                .frame(height: rowHeight)
+                            VStack(spacing: 0) {
+                                Text(day.formatted())
+                                    .font(.system(size: compact ? 14 : 16, weight: palette.typography.numberWeight,
+                                                  design: palette.typography.numberDesign).monospacedDigit())
+                                    .foregroundStyle(Color(themeHex: themed) ?? (weekend ? palette.weekend : palette.primary))
+                                    .calendarSceneDateBackground(scenePalette)
+                                if let lunar = sampleDay?.lunarDate {
+                                    Text(lunar.gridLabel)
+                                        .font(.system(size: 9))
+                                        .foregroundStyle(Color(themeHex: scenePalette?.daySubtitle) ?? palette.secondary)
+                                }
+                            }
+                            .opacity(sampleDay?.isCurrentMonth == false ? 0.54 : 1)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: rowHeight)
                         }
                     }
                 }
@@ -708,6 +729,16 @@ struct CalendarThemeEditor: View {
         .accessibilityLabel(item.map { "\($0.name)整月效果示例" } ?? "月历样式示例")
     }
 
+    private func astronomyPreviewDate(for event: CalendarAstronomyEvent?) -> Date {
+        let components: DateComponents
+        switch event {
+        case .midAutumn: components = DateComponents(year: 2026, month: 9, day: 25)
+        case .winterSolstice: components = DateComponents(year: 2026, month: 12, day: 22)
+        case nil: components = DateComponents(year: 2026, month: 9, day: 21)
+        }
+        return CalendarDates.gregorian.date(from: components) ?? model.selectedDate
+    }
+
     private func previewArrow(_ symbol: String, scenePalette: CalendarThemeScene.Palette?, glow: Bool) -> some View {
         Button {} label: { Image(systemName: symbol).font(.caption.weight(.semibold)) }
             .calendarSceneButton(scenePalette, glow: glow, bordered: true)
@@ -717,14 +748,14 @@ struct CalendarThemeEditor: View {
 
     private func previewCell(_ item: PreviewItem?, palette: CalendarPalette,
                              scenePalette: CalendarThemeScene.Palette? = nil, pulse: Bool = false,
-                             subtitleVisible: Bool? = nil,
+                             subtitleVisible: Bool? = nil, day: Int = 22, lunarLabel: String? = nil,
                              compact: Bool = false) -> some View {
         let focused = scenePalette?.selectedDateBackground != nil
         let number = focused ? scenePalette?.monthTitle : scenePalette?.dayNumber
         let subtitle = focused ? scenePalette?.accent : scenePalette?.daySubtitle
-        let label = item?.category == .date ? nil : item?.name
+        let label = item?.category == .date ? lunarLabel : item?.name
         return VStack(spacing: compact ? 0 : 2) {
-            Text("22").font(.system(size: compact ? 15 : 18, weight: focused ? .semibold : palette.typography.numberWeight,
+            Text(day.formatted()).font(.system(size: compact ? 15 : 18, weight: focused ? .semibold : palette.typography.numberWeight,
                                      design: palette.typography.numberDesign))
                 .foregroundStyle(Color(themeHex: number ?? item?.cell?.numberColor) ?? palette.primary)
                 .scaleEffect(pulse ? 1.12 : 1)
