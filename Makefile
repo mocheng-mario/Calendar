@@ -14,7 +14,7 @@ APP_PATH := $(OUTPUT_PATH)/$(APP_NAME).app
 DMG_PATH := $(OUTPUT_PATH)/$(APP_NAME).dmg
 SIGNING := CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="$(SIGN_IDENTITY)"
 
-.PHONY: app install dmg test
+.PHONY: app install dmg test clean-cache clean help
 
 app:
 	xcodebuild -project "$(PROJECT)" -scheme "$(SCHEME)" -configuration "$(CONFIGURATION)" \
@@ -66,6 +66,25 @@ dmg: app
 	ditto "$(APP_PATH)" "$$stage/$(APP_NAME).app"; \
 	ln -s /Applications "$$stage/Applications"; \
 	hdiutil create -ov -format UDZO -volname "$(APP_NAME)" -srcfolder "$$stage" "$(DMG_PATH)"
+
+clean-cache:
+	rm -rf "$(DERIVED_DATA)" "$(CURDIR)/build/DerivedData" "$(CURDIR)"/build/*/DerivedData
+	@printf '%s\n' '编译缓存已清理，App 和 DMG 已保留。'
+
+clean:
+	@set -eu; \
+	case "$(OUTPUT_PATH)" in ""|/|"$(CURDIR)"|"$(HOME)"|"$(INSTALL_DIR)") \
+		printf '拒绝清理不安全的输出目录：%s\n' "$(OUTPUT_PATH)" >&2; exit 1 ;; \
+	esac; \
+	rm -rf "$(CURDIR)/build" "$(OUTPUT_PATH)"
+	@printf '%s\n' 'build 和当前 OUTPUT_DIR 已清理，包含其中的 App、DMG 及中间产物；已安装应用不受影响。'
+
+help:
+	@printf '%s\n' \
+	  'make app / install / dmg / test  编译、安装、打包或测试' \
+	  'make clean-cache  仅清理 DerivedData，保留 App 和 DMG' \
+	  'make clean        清空 build 和当前 OUTPUT_DIR，包含所有缓存及产物' \
+	  '自定义输出路径时请传入与构建一致的 OUTPUT_DIR；勿与构建同时执行清理'
 
 test:
 	xcodebuild -project "$(PROJECT)" -scheme "$(SCHEME)" -configuration Debug \
