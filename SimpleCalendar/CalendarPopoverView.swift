@@ -300,16 +300,17 @@ struct CalendarPopoverView: View {
         let rules = day.isCurrentMonth ? themeRules : nil
         let festivals: [String: CalendarThemeRules.OccasionStyle] = rules?.festivalStyles(for: day, festival: festival) ?? [:]
         let extraName = festivals.keys.sorted().first { festivals[$0]?.subtitleColor != nil }
+        let foreignName = settings.showForeignFestivals ? day.foreignFestivalName : nil
         let name = festival == .springFestivalEve
             ? Festival.springFestivalEve.name
-            : statutoryName ?? festival?.name ?? solarTerm ?? extraName
+            : statutoryName ?? festival?.name ?? solarTerm ?? extraName ?? foreignName
         let festivalColor = occasionNames(name).compactMap { festivals[$0]?.subtitleColor }.first
         let dotColor = schedules.compactMap { rules?.scheduleRule(for: $0)?.dotColor }.first
         let cellStyle = rules?.cellStyle(for: day, solarTerm: solarTerm, schedules: schedules)
         let cell = CalendarDayCell(
             day: day, isToday: date == model.today, isSelected: date == model.selectedDate,
             holiday: holiday, statutoryName: statutoryName, festival: festival, solarTerm: solarTerm,
-            hasSchedule: !schedules.isEmpty, customStyle: cellStyle, occasionName: name,
+            foreignName: foreignName, hasSchedule: !schedules.isEmpty, customStyle: cellStyle, occasionName: name,
             customSubtitleColor: Color(themeHex: festivalColor ?? cellStyle?.subtitleColor),
             scheduleDotColor: Color(themeHex: dotColor), height: height, palette: palette,
             scenePalette: scenePalette, pulse: date == model.selectedDate &&
@@ -555,7 +556,8 @@ struct CalendarPopoverView: View {
         let extraFestivals = styles.keys.sorted().filter {
             $0 != festival?.name && !holidayNames.contains($0) && styles[$0]?.badge != nil
         }
-        if holiday != nil || festival != nil || solarTerm != nil || !extraFestivals.isEmpty {
+        let foreignName = settings.showForeignFestivals ? day.foreignFestivalName : nil
+        if holiday != nil || festival != nil || solarTerm != nil || !extraFestivals.isEmpty || foreignName != nil {
             HStack(spacing: 5) {
                 if let holiday {
                     let status = holiday.isOffDay ? "休" : "班"
@@ -569,6 +571,9 @@ struct CalendarPopoverView: View {
                 }
                 ForEach(extraFestivals, id: \.self) { name in
                     detailBadge(name, symbol: "flag.fill", color: palette.weekend, style: styles[name]?.badge)
+                }
+                if let foreignName, !holidayNames.contains(foreignName), !extraFestivals.contains(foreignName) {
+                    detailBadge(foreignName, symbol: "globe", color: palette.weekend, style: nil)
                 }
                 if let solarTerm {
                     detailBadge(solarTerm, symbol: "leaf", color: palette.solarTerm,
@@ -644,6 +649,7 @@ private struct CalendarDayCell: View {
     let statutoryName: String?
     let festival: Festival?
     let solarTerm: String?
+    let foreignName: String?
     let hasSchedule: Bool
     let customStyle: CalendarThemeRules.CellStyle?
     let occasionName: String?
@@ -795,6 +801,7 @@ private struct CalendarDayCell: View {
         if let lunarDate = day.lunarDate { description += "，农历\(lunarDate.monthName)\(lunarDate.dayName)" }
         if let festival { description += "，\(festival.name)" }
         if let solarTerm { description += "，\(solarTerm)" }
+        if let foreignName, holiday?.name != foreignName { description += "，\(foreignName)" }
         if let holiday { description += holiday.isOffDay ? "，\(holiday.name)放假" : "，\(holiday.name)调休上班" }
         if hasSchedule { description += "，有日程" }
         return description

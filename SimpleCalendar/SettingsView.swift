@@ -287,6 +287,9 @@ struct SettingsView: View {
                 }
                 .fixedSize()
                 Spacer()
+                Toggle("订阅常见国外节日", isOn: $settings.showForeignFestivals)
+                    .help("显示情人节、愚人节、母亲节、父亲节、万圣夜、万圣节、美国感恩节、平安夜和圣诞节，不影响休假和调休。")
+                Spacer()
                 Button("下载 JSON 模板…") { showingHolidayTemplate = true }
             }
 

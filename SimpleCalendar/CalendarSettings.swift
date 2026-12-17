@@ -14,6 +14,7 @@ final class CalendarSettings: ObservableObject {
         static let themeFolder = "themeFolder"
         static let popoverLayout = "popoverLayout"
         static let firstWeekday = "firstWeekday"
+        static let showForeignFestivals = "showForeignFestivals"
         static let clockFields = "clockFields"
         static let legacyClockFormat = "clockFormat"
         static let customClockFormat = "customClockFormat"
@@ -52,6 +53,9 @@ final class CalendarSettings: ObservableObject {
     }
     @Published var firstWeekday: Int {
         didSet { defaults.set(firstWeekday, forKey: Key.firstWeekday) }
+    }
+    @Published var showForeignFestivals: Bool {
+        didSet { defaults.set(showForeignFestivals, forKey: Key.showForeignFestivals) }
     }
     @Published private(set) var clockFields: [ClockFieldOption] {
         didSet { defaults.set(try? JSONEncoder().encode(clockFields), forKey: Key.clockFields) }
@@ -101,6 +105,7 @@ final class CalendarSettings: ObservableObject {
             .flatMap { try? JSONDecoder().decode(CalendarPopoverLayout.self, from: $0) }?.clamped ?? CalendarPopoverLayout()
         let storedWeekday = defaults.integer(forKey: Key.firstWeekday)
         firstWeekday = (1...7).contains(storedWeekday) ? storedWeekday : 2
+        showForeignFestivals = defaults.bool(forKey: Key.showForeignFestivals)
         clockFields = Self.loadClockFields(from: defaults)
         customClockFormat = defaults.string(forKey: Key.customClockFormat) ?? ""
         if let data = defaults.data(forKey: Key.holidaySources),

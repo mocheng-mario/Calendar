@@ -164,6 +164,21 @@ struct CalendarDay: Identifiable {
         }
     }
 
+    var foreignFestivalName: String? {
+        switch (month, day) {
+        case (2, 14): return "情人节"
+        case (4, 1): return "愚人节"
+        case (5, 8...14) where weekday == 1: return "母亲节"
+        case (6, 15...21) where weekday == 1: return "父亲节"
+        case (10, 31): return "万圣夜"
+        case (11, 1): return "万圣节"
+        case (11, 22...28) where weekday == 5: return "感恩节"
+        case (12, 24): return "平安夜"
+        case (12, 25): return "圣诞节"
+        default: return nil
+        }
+    }
+
     func festival(solarTerm: String? = nil) -> Festival? {
         if solarTerm == "清明" { return .qingming }
         guard let lunarDate, !lunarDate.isLeapMonth else { return nil }
