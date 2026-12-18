@@ -166,15 +166,15 @@ struct SettingsView: View {
                 }
             }
             HStack(spacing: 8) {
-                Text("日期底板不透明度").fixedSize()
+                Text("月历底板不透明度").fixedSize()
                 Slider(value: Binding(get: { Double(settings.movieBackdropPercent) },
                                       set: { settings.setMovieBackdropPercent(Int($0.rounded())) }),
                        in: 0...100, step: 1)
-                    .accessibilityLabel("自定义资源的日期底板不透明度")
+                    .accessibilityLabel("自定义资源的月历底板不透明度")
                     .accessibilityValue("\(settings.movieBackdropPercent)%")
                 Text("\(settings.movieBackdropPercent)%").monospacedDigit().frame(width: 40, alignment: .trailing)
             }
-            Text("仅用于自定义资源：0% 露出视频或图片，100% 使用实色文字底板。")
+            Text("仅用于自定义资源：整张月历共用底板，0% 露出视频或图片，100% 使用实色底板。")
                 .font(.caption).foregroundStyle(.secondary)
         }
     }

@@ -262,12 +262,12 @@ final class CalendarScenePlayback: ObservableObject {
     }
 }
 
-/// The enclosing month card already owns its background. An idle/loading movie surface is
-/// transparent here; it must not paint a different occasion's color or a catalogue-wide tint.
 struct CalendarMonthStage: View {
     let presentation: CalendarScenePlayback.Presentation?
     let containsLocalMovies: Bool
     let request: CalendarMovieRequest?
+    @Environment(\.calendarMoviePlateOpacity) private var movieOpacity
+
     var body: some View {
         ZStack {
             if let presentation, presentation.scene.localVideo == nil {
@@ -279,6 +279,11 @@ struct CalendarMonthStage: View {
                         CalendarThemeSceneView(presentation: presentation)
                     }
                 }
+            }
+            if let movieOpacity, let palette = presentation?.scene.palette,
+               let plate = Color(themeHex: palette.dayBackdrop ?? palette.toolbarBackground) {
+                // 月历和主题预览共用连续底板，避免文字底色将插画切成零散小块。
+                plate.opacity(movieOpacity)
             }
         }
         .allowsHitTesting(false).accessibilityHidden(true)
@@ -732,7 +737,7 @@ extension View {
         modifier(CalendarDatePlate(palette: palette))
     }
 
-    /// Keep the month heading legible without painting a strip across the movie.
+    /// 共享底板上的月份标题仅补充文字对比，不再单独铺底。
     func calendarMovieHeading(_ palette: CalendarThemeScene.Palette?) -> some View {
         modifier(CalendarMovieHeadingPlate(palette: palette))
     }
@@ -755,10 +760,9 @@ private struct CalendarDatePlate: ViewModifier {
     @ViewBuilder func body(content: Content) -> some View {
         if let alpha = movieOpacity, let palette,
            let plate = Color(themeHex: palette.dayBackdrop ?? palette.toolbarBackground) {
-            // A small contrasting edge protects the characters when the user removes their backing.
+            // 低不透明度时用轻微文字阴影补充对比，不再叠加独立色块。
             content.shadow(color: plate.opacity(1 - alpha), radius: 1)
                 .padding(.horizontal, 4)
-                .background(plate.opacity(alpha), in: RoundedRectangle(cornerRadius: 5))
         } else if let plate = Color(themeHex: palette?.dayBackdrop) {
             content.padding(.horizontal, 4)
                 .background(plate.opacity(0.86), in: RoundedRectangle(cornerRadius: 5))
@@ -772,8 +776,6 @@ private struct CalendarMovieHeadingPlate: ViewModifier {
     @ViewBuilder func body(content: Content) -> some View {
         if let opacity, let plate = Color(themeHex: palette?.toolbarBackground) {
             content.shadow(color: plate.opacity(1 - opacity), radius: 1)
-                .background { RoundedRectangle(cornerRadius: 5).fill(plate.opacity(opacity))
-                    .padding(.horizontal, -3).padding(.vertical, -1) }
         } else { content }
     }
 }
@@ -798,15 +800,18 @@ struct CalendarSceneButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         let accent = Color(themeHex: palette.accent) ?? .accentColor
+        let hasSharedBackdrop = movieOpacity != nil
+        let background = hasSharedBackdrop ? accent : (Color(themeHex: palette.buttonBackground) ?? .clear)
+        let backgroundOpacity = hasSharedBackdrop ? (configuration.isPressed ? 0.12 : 0) : (configuration.isPressed ? 0.64 : 1)
         return configuration.label
             .foregroundStyle(Color(themeHex: palette.buttonForeground) ?? .primary)
             .shadow(color: (Color(themeHex: palette.buttonBackground) ?? .clear).opacity(1 - (movieOpacity ?? 1)), radius: 1)
             .padding(.horizontal, 5)
             .padding(.vertical, 2)
-            .background((Color(themeHex: palette.buttonBackground) ?? .clear).opacity((movieOpacity ?? 1) * (configuration.isPressed ? 0.64 : 1)),
-                        in: RoundedRectangle(cornerRadius: 5))
+            .background(background.opacity(backgroundOpacity), in: RoundedRectangle(cornerRadius: 5))
+            .contentShape(RoundedRectangle(cornerRadius: 5))
             .overlay {
-                RoundedRectangle(cornerRadius: 5).strokeBorder(accent.opacity(glow ? 0.94 : 0.28))
+                RoundedRectangle(cornerRadius: 5).strokeBorder(accent.opacity(glow ? 0.94 : (hasSharedBackdrop ? 0 : 0.28)))
                     .allowsHitTesting(false)
             }
             .shadow(color: glow ? accent.opacity(0.55) : .clear, radius: 4)

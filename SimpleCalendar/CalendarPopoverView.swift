@@ -405,9 +405,12 @@ struct CalendarPopoverView: View {
             .padding(.horizontal, 8)
             .frame(height: 24)
             .shadow(color: (Color(themeHex: scenePalette?.buttonBackground) ?? .clear).opacity(1 - (movieBackdropOpacity ?? 1)), radius: 1)
-            .background((Color(themeHex: scenePalette?.buttonBackground) ?? palette.surface.opacity(0.75)).opacity(movieBackdropOpacity ?? 1), in: shape)
+            .background((Color(themeHex: scenePalette?.buttonBackground) ?? palette.surface.opacity(0.75))
+                .opacity(movieBackdropOpacity == nil ? 1 : (isYearPickerOpen ? 0.12 : 0)), in: shape)
             .overlay {
-                shape.strokeBorder(Color(themeHex: scenePalette?.accent)?.opacity(buttonGlow ? 0.96 : 0.32) ?? palette.divider)
+                if movieBackdropOpacity == nil || isYearPickerOpen || buttonGlow {
+                    shape.strokeBorder(Color(themeHex: scenePalette?.accent)?.opacity(buttonGlow ? 0.96 : 0.32) ?? palette.divider)
+                }
             }
             .shadow(color: buttonGlow ? (Color(themeHex: scenePalette?.accent)?.opacity(0.56) ?? .clear) : .clear, radius: 4)
             .animation(.easeOut(duration: 0.16), value: buttonGlow)
