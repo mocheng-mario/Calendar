@@ -14,7 +14,7 @@ APP_PATH := $(OUTPUT_PATH)/$(APP_NAME).app
 DMG_PATH := $(OUTPUT_PATH)/$(APP_NAME).dmg
 SIGNING := CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="$(SIGN_IDENTITY)"
 
-.PHONY: app install dmg test clean-cache clean help
+.PHONY: app reinstall dmg test clean-cache clean help
 
 app:
 	xcodebuild -project "$(PROJECT)" -scheme "$(SCHEME)" -configuration "$(CONFIGURATION)" \
@@ -22,7 +22,7 @@ app:
 		CONFIGURATION_BUILD_DIR="$(OUTPUT_PATH)" $(SIGNING) build
 	codesign --verify --strict --verbose=1 "$(APP_PATH)"
 
-install: app
+reinstall: app
 	@set -eu; \
 	destination="$(INSTALL_DIR)/$(APP_NAME).app"; \
 	stage=$$(mktemp -d "$(INSTALL_DIR)/.calendar-install.XXXXXX"); \
