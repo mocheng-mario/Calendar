@@ -1,4 +1,4 @@
-.DEFAULT_GOAL := app
+.DEFAULT_GOAL := help
 
 PROJECT := SimpleCalendar.xcodeproj
 SCHEME := SimpleCalendar
