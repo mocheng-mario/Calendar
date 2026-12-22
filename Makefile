@@ -14,7 +14,7 @@ APP_PATH := $(OUTPUT_PATH)/$(APP_NAME).app
 DMG_PATH := $(OUTPUT_PATH)/$(APP_NAME).dmg
 SIGNING := CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="$(SIGN_IDENTITY)"
 
-.PHONY: app reinstall dmg test clean-cache clean help
+.PHONY: app reinstall dmg test size clean-cache clean help
 
 app:
 	xcodebuild -project "$(PROJECT)" -scheme "$(SCHEME)" -configuration "$(CONFIGURATION)" \
@@ -67,6 +67,21 @@ dmg: app
 	ln -s /Applications "$$stage/Applications"; \
 	hdiutil create -ov -format UDZO -volname "$(APP_NAME)" -srcfolder "$$stage" "$(DMG_PATH)"
 
+size:
+	@set -eu; \
+	report_size() { \
+		printf '%s\t' "$$1"; \
+		if [ -e "$$2" ] || [ -L "$$2" ]; then du -sh "$$2"; \
+		else printf '不存在\t%s\n' "$$2"; fi; \
+	}; \
+	report_size 'App 产物' "$(APP_PATH)"; \
+	report_size 'DMG 产物' "$(DMG_PATH)"; \
+	report_size '构建缓存' "$(DERIVED_DATA)"; \
+	for cache in "$(CURDIR)/build/DerivedData" "$(CURDIR)"/build/*/DerivedData; do \
+		if [ "$$cache" != "$(DERIVED_DATA)" ] && [ -d "$$cache" ]; then report_size '构建缓存' "$$cache"; fi; \
+	done; \
+	report_size '安装副本' "$(INSTALL_DIR)/$(APP_NAME).app"
+
 clean-cache:
 	rm -rf "$(DERIVED_DATA)" "$(CURDIR)/build/DerivedData" "$(CURDIR)"/build/*/DerivedData
 	@printf '%s\n' '编译缓存已清理，App 和 DMG 已保留。'
@@ -82,6 +97,7 @@ clean:
 help:
 	@printf '%s\n' \
 	  'make app / install / dmg / test  编译、安装、打包或测试' \
+	  'make size         查看产物、项目构建缓存和安装副本的实际占用' \
 	  'make clean-cache  仅清理 DerivedData，保留 App 和 DMG' \
 	  'make clean        清空 build 和当前 OUTPUT_DIR，包含所有缓存及产物' \
 	  '自定义输出路径时请传入与构建一致的 OUTPUT_DIR；勿与构建同时执行清理'
